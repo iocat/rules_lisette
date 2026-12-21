@@ -3,13 +3,92 @@
 load("@go_host_compatible_sdk_label//:defs.bzl", "HOST_COMPATIBLE_SDK")
 load("//lisette/private:go_module.bzl", "lis_go_module")
 load("//lisette/private:repositories.bzl", "lis_prelude", "lis_release", "lis_toolchains", "lis_typedef_host")
-load("//lisette/private:versions.bzl", "DEFAULT_LIS_VERSION", "LIS_VERSIONS")
+load("//lisette/private:versions.bzl", "DEFAULT_GOPROXY", "DEFAULT_LIS_VERSION", "DEFAULT_RELEASE_URL", "LIS_VERSIONS", "PLATFORM_CONSTRAINTS", "RELEASE_TRIPLES")
+
+def _pick_release(ctx):
+    """The one release this build uses: what the root module picked, or the default.
+
+    Returns a struct of version, archives (platform -> sha256), binaries
+    (platform -> label), url, goproxy and the prelude checksums.
+    """
+    releases = {
+        version: struct(
+            version = version,
+            archives = pins.archives,
+            binaries = {},
+            url = DEFAULT_RELEASE_URL,
+            goproxy = DEFAULT_GOPROXY,
+            prelude_zip_sha256 = pins.prelude_zip_sha256,
+            prelude_mod_sha256 = pins.prelude_mod_sha256,
+        )
+        for version, pins in LIS_VERSIONS.items()
+    }
+    picked = None
+    for mod in ctx.modules:
+        if not mod.is_root:
+            # One compiler for the whole build, and the root module owns that
+            # choice: a dependency's pick or release is not looked at.
+            continue
+        for tag in mod.tags.release:
+            binaries = {platform: str(label) for label, platform in tag.binaries.items()}
+            for platform in list(tag.archives) + list(binaries):
+                if platform not in PLATFORM_CONSTRAINTS:
+                    fail("lisette.release {}: no platform {}; there are {}".format(tag.version, platform, ", ".join(sorted(PLATFORM_CONSTRAINTS))))
+            for platform in tag.archives:
+                if platform in binaries:
+                    fail("lisette.release {}: {} has both an archive and a binary".format(tag.version, platform))
+                if len(tag.archives[platform]) != 64:
+                    fail("lisette.release {}: the archive of {} needs a SHA-256 of 64 hex digits".format(tag.version, platform))
+            if not tag.archives and not binaries:
+                fail("lisette.release {}: give archives, binaries, or both".format(tag.version))
+
+            # A release the root module declares replaces a built-in one of
+            # the same version: that is how a mirror or a patched build of a
+            # known version is used.
+            releases[tag.version] = struct(
+                version = tag.version,
+                archives = tag.archives,
+                binaries = binaries,
+                url = tag.url or DEFAULT_RELEASE_URL,
+                goproxy = tag.goproxy or DEFAULT_GOPROXY,
+                prelude_zip_sha256 = tag.prelude_zip_sha256,
+                prelude_mod_sha256 = tag.prelude_mod_sha256,
+            )
+        for tag in mod.tags.toolchain:
+            if picked and picked != tag.version:
+                fail("lisette.toolchain: asked for {} and for {}; a build has one lis".format(picked, tag.version))
+            picked = tag.version
+    version = picked or DEFAULT_LIS_VERSION
+    if version not in releases:
+        fail("lisette.toolchain: the rules have no checksums for lis {}. They know {}. Declare it with lisette.release(version = \"{}\", ...).".format(
+            version,
+            ", ".join(sorted(releases)),
+            version,
+        ))
+    return releases[version]
 
 def _lisette_impl(ctx):
-    version = DEFAULT_LIS_VERSION
-    for platform in LIS_VERSIONS[version].platforms:
-        lis_release(name = "lis_" + platform, version = version, platform = platform)
-    lis_prelude(name = "lis_prelude", version = version)
+    release = _pick_release(ctx)
+    version = release.version
+
+    # platform -> the label of its lis binary
+    lis = dict(release.binaries)
+    for platform, sha256 in release.archives.items():
+        triple = RELEASE_TRIPLES[platform]
+        lis_release(
+            name = "lis_" + platform,
+            url = release.url.format(version = version, triple = triple, platform = platform),
+            sha256 = sha256,
+            strip_prefix = "lisette-" + triple,
+        )
+        lis[platform] = "@lis_{}//:lis".format(platform)
+    lis_prelude(
+        name = "lis_prelude",
+        version = version,
+        zip_sha256 = release.prelude_zip_sha256,
+        mod_sha256 = release.prelude_mod_sha256,
+        goproxy = release.goproxy,
+    )
     lis_typedef_host(
         name = "lis_typedef_host",
         manifest = Label("//tools/lis_typedef:Cargo.toml"),
@@ -20,10 +99,9 @@ def _lisette_impl(ctx):
             Label("//tools/lis_typedef:src/extract.rs"),
         ],
     )
-    lis_toolchains(name = "lis_toolchains", version = version)
+    lis_toolchains(name = "lis_toolchains", version = version, lis = lis)
 
     # Third-party Go modules, with typedefs generated at fetch time.
-    host = _host_platform(ctx)
     seen = {}
     for mod in ctx.modules:
         for tag in mod.tags.go_module:
@@ -32,6 +110,9 @@ def _lisette_impl(ctx):
                     fail("lisette.go_module: {} is asked for at {} and at {}".format(tag.path, seen[tag.path], tag.version))
                 continue
             seen[tag.path] = tag.version
+            host = _host_platform(ctx)
+            if host not in lis:
+                fail("lisette.go_module: lis {} has no compiler for this host ({}), and typedefs are generated on the host".format(version, host))
             lis_go_module(
                 name = tag.name or go_module_repo_name(tag.path),
                 module = tag.path,
@@ -39,7 +120,7 @@ def _lisette_impl(ctx):
                 zip_sha256 = tag.zip_sha256,
                 mod_sha256 = tag.mod_sha256,
                 packages = tag.packages,
-                lis = "@lis_{}//:lis".format(host),
+                lis = lis[host],
                 lis_version = version,
                 platform = host,
                 go_sdk = HOST_COMPATIBLE_SDK,
@@ -53,10 +134,31 @@ def _host_platform(ctx):
     name = ctx.os.name.lower()
     goos = "darwin" if name.startswith("mac") else "linux" if name.startswith("linux") else None
     goarch = {"aarch64": "arm64", "arm64": "arm64", "amd64": "amd64", "x86_64": "amd64"}.get(ctx.os.arch)
-    platform = "{}_{}".format(goos, goarch)
-    if platform not in LIS_VERSIONS[DEFAULT_LIS_VERSION].platforms:
-        fail("lis {} has no release for this host ({} {})".format(DEFAULT_LIS_VERSION, ctx.os.name, ctx.os.arch))
-    return platform
+    return "{}_{}".format(goos, goarch)
+
+_toolchain = tag_class(
+    doc = ("Picks the lis version of the build. Only the root module's pick counts. Without one the build uses " +
+           "lis {}. The version is one the rules have checksums for ({}), or one the root module declares with " +
+           "lisette.release.").format(DEFAULT_LIS_VERSION, ", ".join(sorted(LIS_VERSIONS))),
+    attrs = {
+        "version": attr.string(mandatory = True, doc = "The lis version, such as 0.13.2."),
+    },
+)
+
+_release = tag_class(
+    doc = "Declares a lis release the rules have no checksums for, or replaces one they have: a newer or older " +
+          "version, a mirror, or a build of your own. Only the root module's releases count. Pick it with " +
+          "lisette.toolchain(version = ...).",
+    attrs = {
+        "version": attr.string(mandatory = True, doc = "What `lis version` of this compiler reports, such as 0.13.1. It is part of the path typedefs are staged at, and the version of the prelude module."),
+        "archives": attr.string_dict(doc = "platform -> SHA-256 of that platform's release archive. Platforms: " + ", ".join(sorted(PLATFORM_CONSTRAINTS)) + "."),
+        "url": attr.string(doc = "Where an archive is, with {version}, {triple} (such as aarch64-apple-darwin) and {platform} (such as darwin_arm64) filled in. It unpacks to lisette-{triple}/lis. Default: the GitHub release."),
+        "binaries": attr.label_keyed_string_dict(allow_files = True, doc = "lis binary -> platform, for compilers that are files in the repository or built by it, in place of an archive."),
+        "prelude_zip_sha256": attr.string(mandatory = True, doc = "SHA-256 of <goproxy>/github.com/ivov/lisette/prelude/@v/v<version>.zip."),
+        "prelude_mod_sha256": attr.string(mandatory = True, doc = "SHA-256 of the .mod beside it."),
+        "goproxy": attr.string(doc = "The Go module proxy the prelude is fetched from. Default: https://proxy.golang.org."),
+    },
+)
 
 _go_module = tag_class(
     doc = "A third-party Go module for Lisette code to import. Its typedefs are generated when it is fetched, " +
@@ -74,6 +176,6 @@ _go_module = tag_class(
 
 lisette = module_extension(
     implementation = _lisette_impl,
-    doc = "Fetches lis {}, its prelude module and lis_typedef, and declares their toolchains.".format(DEFAULT_LIS_VERSION),
-    tag_classes = {"go_module": _go_module},
+    doc = "Fetches one lis release, its prelude module and lis_typedef, and declares their toolchains.",
+    tag_classes = {"go_module": _go_module, "toolchain": _toolchain, "release": _release},
 )

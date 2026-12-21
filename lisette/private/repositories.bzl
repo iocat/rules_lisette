@@ -3,7 +3,7 @@
 Fetching may use the network; no build action does.
 """
 
-load(":versions.bzl", "LIS_VERSIONS", "PLATFORM_CONSTRAINTS")
+load(":versions.bzl", "PLATFORM_CONSTRAINTS")
 
 PRELUDE_MODULE = "github.com/ivov/lisette/prelude"
 
@@ -12,33 +12,34 @@ def go_proxy_escape(module):
     return "".join(["!" + c.lower() if c.isupper() else c for c in module.elems()])
 
 def _lis_release_impl(ctx):
-    triple, sha256 = LIS_VERSIONS[ctx.attr.version].platforms[ctx.attr.platform]
     ctx.download_and_extract(
-        url = "https://github.com/ivov/lisette/releases/download/lisette-v{v}/lisette-{t}.tar.xz".format(v = ctx.attr.version, t = triple),
-        sha256 = sha256,
-        strip_prefix = "lisette-" + triple,
+        url = ctx.attr.url,
+        sha256 = ctx.attr.sha256,
+        strip_prefix = ctx.attr.strip_prefix,
     )
+    if not ctx.path("lis").exists:
+        fail("{} holds no `lis` under {}/".format(ctx.attr.url, ctx.attr.strip_prefix))
     ctx.file("BUILD.bazel", 'exports_files(["lis"])\n')
 
 lis_release = repository_rule(
     implementation = _lis_release_impl,
-    doc = "The released `lis` binary of one version for one platform.",
+    doc = "The `lis` binary of one release for one platform: an archive, checked against its SHA-256.",
     attrs = {
-        "version": attr.string(mandatory = True),
-        "platform": attr.string(mandatory = True),
+        "url": attr.string(mandatory = True),
+        "sha256": attr.string(mandatory = True),
+        "strip_prefix": attr.string(),
     },
 )
 
 def _lis_prelude_impl(ctx):
     version = ctx.attr.version
-    pins = LIS_VERSIONS[version]
-    base = "https://proxy.golang.org/{}/@v/v{}".format(PRELUDE_MODULE, version)
+    base = "{}/{}/@v/v{}".format(ctx.attr.goproxy.rstrip("/"), PRELUDE_MODULE, version)
 
     # proxy/ is a GOPROXY directory: `go mod tidy` inside `lis emit` resolves
     # the prelude from it with no network.
     at_v = "proxy/{}/@v/".format(PRELUDE_MODULE)
-    ctx.download(url = base + ".zip", output = at_v + "v{}.zip".format(version), sha256 = pins.prelude_zip_sha256)
-    ctx.download(url = base + ".mod", output = at_v + "v{}.mod".format(version), sha256 = pins.prelude_mod_sha256)
+    ctx.download(url = base + ".zip", output = at_v + "v{}.zip".format(version), sha256 = ctx.attr.zip_sha256)
+    ctx.download(url = base + ".mod", output = at_v + "v{}.mod".format(version), sha256 = ctx.attr.mod_sha256)
     ctx.file(at_v + "v{}.info".format(version), '{{"Version":"v{}"}}\n'.format(version))
     ctx.file(at_v + "list", "v{}\n".format(version))
     ctx.file("proxy/ROOT", "")
@@ -74,7 +75,12 @@ go_library(
 lis_prelude = repository_rule(
     implementation = _lis_prelude_impl,
     doc = "The prelude Go module that emitted code imports, as a GOPROXY directory and as a go_library.",
-    attrs = {"version": attr.string(mandatory = True)},
+    attrs = {
+        "version": attr.string(mandatory = True),
+        "zip_sha256": attr.string(mandatory = True),
+        "mod_sha256": attr.string(mandatory = True),
+        "goproxy": attr.string(mandatory = True),
+    },
 )
 
 def _lis_typedef_host_impl(ctx):
@@ -119,12 +125,12 @@ lis_typedef_host = repository_rule(
 def _lis_toolchains_impl(ctx):
     version = ctx.attr.version
     build = ['load("@rules_lisette//lisette:toolchain.bzl", "lis_toolchain")\n']
-    for platform in sorted(LIS_VERSIONS[version].platforms):
+    for platform, lis in sorted(ctx.attr.lis.items()):
         build.append("""
 lis_toolchain(
     name = "lis_{platform}",
     version = "{version}",
-    lis = "@lis_{platform}//:lis",
+    lis = "{lis}",
     lis_typedef = "@lis_typedef_host//:lis_typedef",
     goproxy = "@lis_prelude//:goproxy",
     goproxy_root = "@lis_prelude//:proxy/ROOT",
@@ -137,11 +143,14 @@ toolchain(
     toolchain = ":lis_{platform}",
     toolchain_type = "@rules_lisette//lisette:toolchain_type",
 )
-""".format(platform = platform, version = version, constraints = repr(PLATFORM_CONSTRAINTS[platform])))
+""".format(platform = platform, version = version, lis = lis, constraints = repr(PLATFORM_CONSTRAINTS[platform])))
     ctx.file("BUILD.bazel", "".join(build))
 
 lis_toolchains = repository_rule(
     implementation = _lis_toolchains_impl,
-    doc = "One toolchain per platform lis is released for. Only the one that matches is fetched.",
-    attrs = {"version": attr.string(mandatory = True)},
+    doc = "One toolchain per platform the picked release has a compiler for. Only the one that matches is fetched.",
+    attrs = {
+        "version": attr.string(mandatory = True),
+        "lis": attr.string_dict(mandatory = True, doc = "platform -> the label of its lis binary"),
+    },
 )

@@ -157,7 +157,7 @@ An edit to it re-runs the emit of every consumer. See `examples/relaxed`.
 
 ### The toolchain
 
-One lis version for the whole build, 0.13.2. The module extension fetches:
+One lis version for the whole build. The module extension fetches:
 
 | Repository | What | How |
 | --- | --- | --- |
@@ -167,6 +167,58 @@ One lis version for the whole build, 0.13.2. The module extension fetches:
 | `@lis_toolchains` | one toolchain per platform | registered by this module |
 
 `go` and `gofmt` come from the rules_go SDK, Go 1.26.4.
+
+### Picking the compiler
+
+The checksums of the releases the rules know are in
+`lisette/private/versions.bzl`: 0.13.0, 0.13.1 and 0.13.2. Without a pick a
+build uses 0.13.2. The root module picks another:
+
+```starlark
+lisette = use_extension("@rules_lisette//lisette:extensions.bzl", "lisette")
+lisette.toolchain(version = "0.13.1")
+```
+
+A release the rules do not know is declared by the root module, with its own
+checksums, and then picked the same way. This is also how a mirror or a
+compiler of your own is used:
+
+```starlark
+lisette.release(
+    version = "0.14.0",
+    # platform -> SHA-256 of lisette-<triple>.tar.xz
+    archives = {
+        "darwin_arm64": "...",
+        "linux_amd64": "...",
+    },
+    # Optional: where the archives are. Default: the GitHub release.
+    url = "https://mirror.example.com/lisette/{version}/lisette-{triple}.tar.xz",
+    # Or, in place of an archive, a compiler that is a file in the repository
+    # or a target it builds:
+    #   binaries = {"//third_party/lis:lis_darwin_arm64": "darwin_arm64"},
+    prelude_zip_sha256 = "...",
+    prelude_mod_sha256 = "...",
+    # Optional: the Go module proxy the prelude comes from.
+    goproxy = "https://goproxy.example.com",
+)
+lisette.toolchain(version = "0.14.0")
+```
+
+- Only the root module's `toolchain` and `release` count. A dependency cannot
+  change the compiler of your build.
+- A declared release replaces a built-in one of the same version.
+- `version` must be what `lis version` reports for that compiler: it is part
+  of the path typedefs are staged at, and it is the version of the prelude
+  module the emitted Go imports.
+- A wrong checksum fails the fetch; a version with no checksums fails with
+  the list of known ones.
+- Toolchains exist only for the platforms the release names.
+
+What a pick does not change: `lis_typedef` is built on the parser crates of
+0.13.2, and the staging in `tools/lis_emit` follows 0.13.2's layout. 0.13.0
+and 0.13.1 build and run `examples/` on macOS arm64. A release with new syntax
+or a different typedef cache will need changes to those two tools; the emit
+wrapper fails the action when lis does not find the staged typedefs.
 
 ### Third-party Go modules
 

@@ -20,6 +20,10 @@
 #     typedef was generated when the module was fetched; the actions have no
 #     network.
 #  8. From a second output base, every Lisette action is a disk-cache hit.
+#  9. The root module picks the compiler: an older version the rules have
+#     checksums for, then the same compiler as a file in the repository,
+#     declared with lisette.release. The emits run that compiler. A version
+#     nobody has checksums for is refused.
 #
 # Needs bazel (the version in .bazelversion), cargo and python3 on PATH, and
 # network for the first fetch of the toolchains. Takes a few minutes: each
@@ -152,5 +156,47 @@ expect "typedefs made in the second output base" "$(ran LisTypedef)" ""
 expect "emits run in the second output base" "$(ran LisEmit)" ""
 expect "typedefs from the cache" "$(cached LisTypedef)" "//chain/report:report //chain/scene:scene //chain/shapes:shapes //thirdparty/ids:ids"
 expect "emits from the cache" "$(cached LisEmit)" "//chain/app:app_lis //chain/report:report //chain/scene:scene //chain/shapes:shapes //relaxed/app:app_lis //thirdparty/app:app_lis //thirdparty/ids:ids"
+
+echo "9. the root module picks the compiler"
+case "$(uname -s)_$(uname -m)" in
+  Darwin_arm64) platform=darwin_arm64 ;; Darwin_x86_64) platform=darwin_amd64 ;;
+  Linux_aarch64) platform=linux_arm64 ;; Linux_x86_64) platform=linux_amd64 ;;
+  *) fail "no lis release for $(uname -s) $(uname -m)" ;;
+esac
+cp MODULE.bazel "$work/MODULE.base"
+# pick <lines>...: the workspace's MODULE.bazel with these lines added.
+pick() { cp "$work/MODULE.base" MODULE.bazel; echo >>MODULE.bazel; printf '%s\n' "$@" >>MODULE.bazel; }
+execroot="$(bazel --output_base="$work/base1" info execution_root 2>/dev/null)"
+# The compiler the emit of the bottom library runs, as a path under the execroot.
+emit_lis() {
+  bazel --output_base="$work/base1" aquery 'mnemonic("LisEmit", //chain/shapes:shapes)' 2>/dev/null \
+    | tr -d '\\\n' | grep -oE -- '--lis +[^ ]+' | head -1 | awk '{print $2}'
+}
+older=0.13.1
+pick "lisette.toolchain(version = \"$older\")"
+build "$work/base1" //chain/...
+summary
+expect "emits re-run with another compiler" "$(ran LisEmit)" "//chain/app:app_lis //chain/report:report //chain/scene:scene //chain/shapes:shapes"
+lis_path="$(emit_lis)"
+case "$("$execroot/$lis_path" version)" in "lis $older "*) ;; *) fail "the emit runs $lis_path, which is not lis $older" ;; esac
+"$app" >/dev/null || fail "the chain built with lis $older does not run"
+
+mkdir -p compiler
+cp "$execroot/$lis_path" compiler/lis
+echo 'exports_files(["lis"])' >compiler/BUILD.bazel
+pick "lisette.release(" \
+  "    version = \"$older\"," \
+  "    binaries = {\"//compiler:lis\": \"$platform\"}," \
+  '    prelude_mod_sha256 = "3e282be41f0bd29e5f94353ef21604695b40b799819bad90a9492d962f78f0a8",' \
+  '    prelude_zip_sha256 = "d3ed7cd3dabea0f26314a6b59a41fb233f9b15f3b22200e2aa78042473941ae0",' \
+  ")" \
+  "lisette.toolchain(version = \"$older\")"
+build "$work/base1" //chain/...
+expect "the compiler of an emit, from a file in the repository" "$(emit_lis)" "compiler/lis"
+"$app" >/dev/null || fail "the chain built with the compiler in the repository does not run"
+
+pick 'lisette.toolchain(version = "0.0.1")'
+refused //chain/... "the rules have no checksums for lis 0.0.1"
+cp "$work/MODULE.base" MODULE.bazel
 
 echo "Rules test passed."
