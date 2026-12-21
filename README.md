@@ -16,9 +16,9 @@ The milestones, from the brief:
 | --- | --- | --- |
 | M0 Reproduce | The typedef experiment, on macOS with Go 1.26+ | Passed 2026-12-20, macOS arm64, lis 0.13.2, Go 1.26 |
 | M1 Extractor | `lis_typedef` for single-package libraries | Built; `tests/typedef/run.sh` passes on macOS arm64 (2026-12-20), and the run over `escherize/lll` finds no unsupported syntax. Found a limit the brief did not foresee: see below |
-| M2 Rules | `lis_library`, `lis_binary`, toolchain, emit wrapper | Not started |
-| M3 Hermetic | Sandboxed, offline actions | Not started |
-| M4 Third-party Go | Typedefs for external Go modules at fetch time | Not started |
+| M2 Rules | `lis_library`, `lis_binary`, toolchain, emit wrapper | Built; `tests/rules/run.sh` passes on macOS arm64 (2026-12-20). A body edit in the bottom of a three-library chain re-runs 1 typedef, 1 emit, 4 Go compiles and the link; no downstream emit. Relaxed mode works. Two things differ from the brief: see below |
+| M3 Hermetic | Sandboxed, offline actions | The same test runs with `--sandbox_default_allow_network=false` and `--incompatible_strict_action_env`, and a second output base gets all 4 typedef and 7 emit actions from the disk cache. `lis` and the prelude are downloaded by checksum. Not hermetic yet: `lis_typedef` is built by the host's cargo when the toolchain is fetched |
+| M4 Third-party Go | Typedefs for external Go modules at fetch time | `lisette.go_module` builds `examples/thirdparty` (a library importing `github.com/google/uuid`) with no network in any action. Limited to modules that import only the standard library |
 
 Each milestone has an acceptance test in the brief that must pass before the
 next one starts. If M0 does not reproduce, stop and report.
@@ -78,9 +78,9 @@ the Go compiler, or crash the downstream emit: `Option` anywhere but as a
 whole return type, a returned `Result` whose error type is not `error`,
 callbacks that return `Option` or `Result`, and enum variants with named
 fields. `lis_typedef` refuses these, naming the file, line and declaration
-(`--allow-incompatible` downgrades that to warnings). Whether a library's
-public API may be restricted this way is a decision for M2; the brief's
-fallback, the stock generator, rejects such a library outright.
+(`--allow-incompatible` downgrades that to warnings). A library that cannot
+live with the restriction is built in relaxed mode (see The rules); the
+brief's fallback, the stock generator, rejects such a library outright.
 
 `tests/typedef/lll.sh` runs the extractor in `--check` mode over the 26
 packages of `escherize/lll` (commit `55ed743`, 152 non-test files). Every
@@ -91,13 +91,138 @@ package), and 307 public declarations fall under the calling-convention limit
 above (194 return a `Result` whose error is not `error`, 107 use `Option`
 outside a whole return type). So the limit is not a corner case in real code.
 
-Two more things M2 has to deal with:
+Two more things the rules had to deal with:
 
 - `lis` deletes a staged typedef for a local-path dependency unless the stamp
-  files beside it match a hash of the dependency's Go. The tests let the stock
-  generator write the stamps first, as M0 did.
+  files beside it match a hash of the dependency's Go. `tests/typedef/run.sh`
+  lets the stock generator write the stamps first, as M0 did. The rules
+  declare dependencies at a version instead, where there is no such stamp
+  (`docs/staging.md`).
 - `#[display]`, `#[iterate]`, `#[equality]` and `#[default]` are refused in a
   typedef. The extractor drops them and declares the members they generate.
+
+## The rules
+
+```starlark
+# MODULE.bazel
+bazel_dep(name = "rules_lisette", version = "0.0.0")
+```
+
+```starlark
+load("@rules_lisette//lisette:defs.bzl", "lis_binary", "lis_library")
+
+lis_library(
+    name = "shapes",
+    srcs = ["helpers.lis", "shapes.lis"],   # any .lis files; no src/, no lisette.toml
+    importpath = "example.com/chain/shapes",
+)
+
+lis_binary(
+    name = "app",
+    srcs = ["main.lis"],
+    deps = [":shapes"],
+)
+```
+
+A consumer imports a library as `import "go:example.com/chain/shapes"` and
+calls its functions by their Go names (`shapes.Area`): see `docs/naming.md`.
+`examples/` is a Bazel module of its own that uses the rules this way.
+
+Per library, three actions:
+
+| Action | Tool | Inputs | Output |
+| --- | --- | --- | --- |
+| `LisTypedef` | `lis_typedef` | the target's `.lis` files | `<name>.d.lis` |
+| `LisEmit` | `lis emit` behind `tools/lis_emit` | the target's `.lis` files, the typedefs of all transitive dependencies | one `.go` per `.lis` |
+| `GoCompilePkg` | rules_go | the emitted `.go`, the dependencies' Go archives, the prelude | the Go archive |
+
+An emit never takes a dependency's Go, so the emits of a chain run in
+parallel, and an edit that leaves a typedef byte-identical re-runs no emit
+downstream. Go compiles downstream do re-run: that is rules_go's business.
+How the emit is staged is in [docs/staging.md](docs/staging.md).
+
+`lis_library` targets provide `LisInfo`, and rules_go's `GoInfo` and
+`GoArchive`, so a `go_binary` or `go_test` can depend on one directly.
+`lis_binary` is a macro: an emit of the main package and a `go_binary`.
+
+### Strict and relaxed libraries
+
+Strict is the default: `lis_typedef` refuses public signatures that cannot
+cross a typedef (see `docs/naming.md`), and the library gets its own cached
+emit. `relaxed = True` is for a library that cannot follow those rules: it
+has no typedef and no actions of its own; each consumer compiles its sources
+as a package of the consumer's project. The consumer imports it by its bare
+name, `import "loose"`, and uses the source spelling, `loose.or_zero(...)`.
+An edit to it re-runs the emit of every consumer. See `examples/relaxed`.
+
+### The toolchain
+
+One lis version for the whole build, 0.13.2. The module extension fetches:
+
+| Repository | What | How |
+| --- | --- | --- |
+| `@lis_<goos>_<goarch>` | the `lis` binary | the release archive from GitHub, by SHA-256 |
+| `@lis_prelude` | the prelude Go module, as a `go_library` and as a GOPROXY directory for `go mod tidy` | from proxy.golang.org, by SHA-256 |
+| `@lis_typedef_host` | `lis_typedef` | `cargo build --release --locked` with the host's cargo |
+| `@lis_toolchains` | one toolchain per platform | registered by this module |
+
+`go` and `gofmt` come from the rules_go SDK, Go 1.26.4.
+
+### Third-party Go modules
+
+```starlark
+lisette = use_extension("@rules_lisette//lisette:extensions.bzl", "lisette")
+lisette.go_module(
+    path = "github.com/google/uuid",
+    version = "v1.6.0",
+    mod_sha256 = "...",
+    zip_sha256 = "...",
+)
+use_repo(lisette, "lis_go_github_com_google_uuid")
+```
+
+Then `deps = ["@lis_go_github_com_google_uuid//:uuid"]` and
+`import "go:github.com/google/uuid"`. When the repository is fetched, the
+module is downloaded by checksum and lis writes its typedef with the stock
+generator; that step uses the network (the generator and its dependencies are
+fetched with `go run`, checked against Go's checksum database). The build
+uses only the result.
+
+### The test
+
+```bash
+tests/rules/run.sh    # needs bazel, cargo, python3; a few minutes
+```
+
+It copies `examples/` to a scratch workspace and reads Bazel's execution log
+to see which actions ran.
+
+### What is different from the brief
+
+- **Dependencies are declared at a version, not by local path.** lis refuses
+  a local-path dependency in a library ("Replaced dependency in a library").
+  Each dependency is declared as `"<module>" = "v0.0.0"`, with a stub module
+  in a GOPROXY directory for `go mod tidy`. As a result the typedef stamps
+  that M1 ran into do not apply; only the `.warm-stamp` has to be written.
+- **An API edit re-runs every emit above it, not only the direct
+  consumers'.** A typedef may name types of the libraries below, so an emit
+  takes the typedefs of all transitive dependencies.
+
+### What is left
+
+- `lis_typedef` is built with the host's cargo at fetch time, for the host
+  only. It was the same binary in two output bases here, which is all the
+  disk-cache test shows. A released binary or rules_rust would make it
+  hermetic and would make the toolchain usable for another exec platform.
+- The emit action's inputs include the Go SDK's sources, because
+  `go mod tidy` reads them. A flag for `lis emit` that skips `go mod tidy`
+  would remove the SDK, the prelude directory and the stub modules from the
+  action.
+- `lisette.go_module` handles modules that import only the standard library,
+  and generates typedefs for the host platform.
+- No `lis_test`; `*.test.lis` files in `srcs` are left out. No
+  cross-compilation of the emit (`lis emit --target`).
+- Linux was not run.
 
 ## Constraints on the rules
 
@@ -117,8 +242,7 @@ Beyond the brief:
   Relaxed is opt-in per target, for libraries that cannot follow those rules,
   such as imported ones: no typedef is made, and the library's sources are
   compiled together with each consumer as one Lisette project. Slower, and an
-  edit to it rebuilds its consumers. Relaxed mode is untested; check it first
-  in M2.
+  edit to it rebuilds its consumers.
 
 ## Layout
 
@@ -130,6 +254,13 @@ Beyond the brief:
 | `experiments/m1/` | The cases behind `docs/naming.md` |
 | `tools/lis_typedef/` | The extractor (Rust, on `lisette-syntax` and `lisette-format` 0.13.2) |
 | `tests/typedef/` | Its acceptance test: `run.sh`, two libraries, golden files |
-| `MODULE.bazel` | The Bazel module; rules_go joins it at M2 |
+| `lisette/defs.bzl` | `lis_library`, `lis_binary`, `LisInfo` |
+| `lisette/extensions.bzl` | The module extension: the toolchain repositories and `lisette.go_module` |
+| `lisette/toolchain.bzl` | `lis_toolchain` |
+| `lisette/private/` | The rule implementations, the repository rules and the pinned checksums |
+| `tools/lis_emit/` | The emit wrapper (Go, standard library only) |
+| `docs/staging.md` | How the wrapper stages an emit, and why |
+| `examples/` | A Bazel module that uses the rules: `chain/`, `relaxed/`, `thirdparty/` |
+| `tests/rules/` | The rules' acceptance test: `run.sh`, targets that must fail, the execution-log reader |
+| `MODULE.bazel` | The Bazel module: rules_go 0.66.0, Go SDK 1.26.4 |
 
-Planned: `lisette/` for the rules and toolchain.
