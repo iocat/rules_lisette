@@ -1,0 +1,157 @@
+pub enum Lookup {
+  Hit(Option<int>),
+  Miss,
+}
+
+pub fn look_up(id: int) -> Lookup {
+  if id == 1 {
+    Lookup.Hit(Some(7))
+  } else {
+    Lookup.Miss
+  }
+}
+
+pub fn opt_and_int(id: int) -> (Option<int>, int) {
+  (Some(id), id)
+}
+
+pub fn res_of_opt(id: int) -> Result<Option<int>, error> {
+  Ok(Some(id))
+}
+
+pub fn unwrap_res(r: Result<int, string>) -> int {
+  match r {
+    Ok(n) => n,
+    Err(_) => -1,
+  }
+}
+
+pub fn call_opt(f: fn(int) -> Option<int>) -> int {
+  match f(2) {
+    Some(n) => n,
+    None => -1,
+  }
+}
+
+pub struct Node {
+  pub value: int,
+  pub next_node: Option<Ref<Node>>,
+}
+
+pub fn chain_len(n: Option<Ref<Node>>) -> int {
+  match n {
+    Some(r) => 1 + chain_len(r.next_node),
+    None => 0,
+  }
+}
+
+pub interface Store {
+  fn get_key(key: string) -> Option<int>
+  fn put_key(key: string, value: int) -> Result<(), error>
+}
+
+pub struct MemStore {
+  pub last_value: int,
+}
+
+impl MemStore {
+  pub fn get_key(self, key: string) -> Option<int> {
+    if key == "k" {
+      Some(self.last_value)
+    } else {
+      None
+    }
+  }
+
+  pub fn put_key(self, key: string, value: int) -> Result<(), error> {
+    Ok(())
+  }
+
+  pub fn try_get(self, key: string) -> Result<int, error> {
+    Ok(self.last_value)
+  }
+}
+
+pub fn read_store(s: Store) -> int {
+  match s.get_key("k") {
+    Some(n) => n,
+    None => -1,
+  }
+}
+
+pub enum Either<L, R> {
+  Left(L),
+  Right(R),
+}
+
+pub fn pick_left<L, R>(l: L, r: R) -> Either<L, R> {
+  Either.Left(l)
+}
+
+pub struct Logger {
+  pub prefix_text: string,
+}
+
+impl Logger {
+  pub fn log_line(self, msg: string) -> string {
+    self.prefix_text + msg
+  }
+}
+
+pub struct Service {
+  embed Logger,
+  pub port_number: int,
+}
+
+pub fn make_service() -> Service {
+  Service { Logger: Logger { prefix_text: "[svc] " }, port_number: 80 }
+}
+
+#[json]
+pub struct Wire {
+  pub user_name: string,
+  secret_key: string,
+}
+
+pub fn make_wire() -> Wire {
+  Wire { user_name: "w", secret_key: "s" }
+}
+
+/// Adds every number.
+pub fn sum_all(xs: VarArgs<int>) -> int {
+  let mut t = 0
+  for x in xs {
+    t += x
+  }
+  t
+}
+
+pub fn all_users() -> Slice<UserRow> {
+  [UserRow.new("A", "B"), UserRow.new("C", "D")]
+}
+
+pub fn count_map() -> Map<string, int> {
+  let mut m = Map.new<string, int>()
+  m["z"] = 26
+  m
+}
+
+pub struct Span {
+  pub bounds: (int, int),
+}
+
+pub fn span_len(s: Span, shift: (int, int)) -> int {
+  s.bounds.1 - s.bounds.0 + shift.0 + shift.1
+}
+
+pub fn call_res(f: fn(int) -> Result<int, error>) -> int {
+  match f(2) {
+    Ok(n) => n,
+    Err(_) => -1,
+  }
+}
+
+pub const RATIO: float64 = -1.5
+pub const ENABLED: bool = true
+pub const LETTER: rune = 'x'
+pub const DOUBLE_MAX: int = MAX_SIZE * 2

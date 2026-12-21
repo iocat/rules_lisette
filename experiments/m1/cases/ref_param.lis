@@ -1,0 +1,9 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  match names.FindPerson(1) {
+    Some(p) => fmt.Println(names.RefName(&p)),
+    None => fmt.Println("none"),
+  }
+}

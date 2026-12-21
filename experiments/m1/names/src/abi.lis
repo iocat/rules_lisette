@@ -1,0 +1,112 @@
+import "go:errors"
+
+pub fn parse_strict(s: string) -> Result<int, error> {
+  if s == "" {
+    Err(errors.New("empty"))
+  } else {
+    Ok(s.length())
+  }
+}
+
+pub fn check_it(s: string) -> Result<(), error> {
+  if s == "" {
+    Err(errors.New("empty"))
+  } else {
+    Ok(())
+  }
+}
+
+pub enum ParseError {
+  Empty,
+  TooLong(int),
+}
+
+pub fn parse_typed(s: string) -> Result<int, ParseError> {
+  if s == "" {
+    Err(ParseError.Empty)
+  } else {
+    Ok(s.length())
+  }
+}
+
+pub fn maybe_ref(id: int) -> Option<Ref<UserRow>> {
+  if id == 1 {
+    let u = UserRow.new("Ref", "Erent")
+    Some(&u)
+  } else {
+    None
+  }
+}
+
+pub fn maybe_list(id: int) -> Option<Slice<int>> {
+  if id == 1 {
+    Some([1, 2])
+  } else {
+    None
+  }
+}
+
+pub fn take_opt(x: Option<int>) -> int {
+  match x {
+    Some(n) => n,
+    None => -1,
+  }
+}
+
+pub struct Profile {
+  pub nick_name: Option<string>,
+  pub tag_list: Slice<string>,
+  pub score_map: Map<string, int>,
+}
+
+pub fn make_profile(nick: string) -> Profile {
+  let mut m = Map.new<string, int>()
+  m["a"] = 1
+  Profile { nick_name: Some(nick), tag_list: ["x", "y"], score_map: m }
+}
+
+pub fn nick_of(p: Profile) -> string {
+  match p.nick_name {
+    Some(n) => n,
+    None => "anon",
+  }
+}
+
+pub fn min_max(xs: Slice<int>) -> (int, int) {
+  let mut lo = xs[0]
+  let mut hi = xs[0]
+  for x in xs {
+    if x < lo {
+      lo = x
+    }
+    if x > hi {
+      hi = x
+    }
+  }
+  (lo, hi)
+}
+
+pub fn apply_twice(f: fn(int) -> int, x: int) -> int {
+  f(f(x))
+}
+
+pub fn opt_list() -> Slice<Option<int>> {
+  [Some(1), None, Some(3)]
+}
+
+pub fn ref_name(u: Ref<UserRow>) -> string {
+  u.full_name()
+}
+
+pub fn same_user(a: UserRow, b: UserRow) -> bool {
+  a == b
+}
+
+impl LoadState {
+  pub fn is_done(self) -> bool {
+    match self {
+      LoadState.Done(_) => true,
+      _ => false,
+    }
+  }
+}

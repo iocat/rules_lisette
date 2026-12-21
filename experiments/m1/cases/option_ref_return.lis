@@ -1,0 +1,13 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  match names.MaybeRef(1) {
+    Some(u) => fmt.Println(u.full_name()),
+    None => fmt.Println("none"),
+  }
+  match names.MaybeRef(2) {
+    Some(u) => fmt.Println(u.full_name()),
+    None => fmt.Println("none"),
+  }
+}

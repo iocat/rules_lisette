@@ -1,0 +1,17 @@
+import "go:example.com/names"
+import "go:fmt"
+
+struct Cat {
+  name: string,
+}
+
+impl Cat {
+  pub fn display_name(self) -> string {
+    "cat " + self.name
+  }
+}
+
+fn main() {
+  let c = Cat { name: "Tom" }
+  fmt.Println(names.ShowNamed(c), names.LargestOf([c]))
+}

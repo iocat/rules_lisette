@@ -1,0 +1,6 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  fmt.Println(names.UnwrapRes(Ok(3)), names.UnwrapRes(Err("no")))
+}

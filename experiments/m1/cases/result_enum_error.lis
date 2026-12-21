@@ -1,0 +1,10 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  match names.ParseTyped("") {
+    Ok(n) => fmt.Println("ok", n),
+    Err(names.ParseError.Empty) => fmt.Println("empty"),
+    Err(names.ParseError.TooLong(n)) => fmt.Println("long", n),
+  }
+}

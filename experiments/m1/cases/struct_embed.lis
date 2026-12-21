@@ -1,0 +1,7 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  let s = names.MakeService()
+  fmt.Println(s.port_number, s.prefix_text, s.log_line("up"))
+}

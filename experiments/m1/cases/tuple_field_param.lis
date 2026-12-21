@@ -1,0 +1,7 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  let s = names.Span { bounds: (2, 5) }
+  fmt.Println(names.SpanLen(s, (1, 1)), s.bounds.0)
+}

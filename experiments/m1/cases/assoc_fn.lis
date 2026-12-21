@@ -1,0 +1,7 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  let u = names.UserRow.new("Ada", "Lovelace")
+  fmt.Println(u.age)
+}

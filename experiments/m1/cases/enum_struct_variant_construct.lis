@@ -1,0 +1,7 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  let st = names.LoadState.InProgress { bytes_done: 1, total_bytes: 2 }
+  fmt.Println(names.StateLabel(st))
+}

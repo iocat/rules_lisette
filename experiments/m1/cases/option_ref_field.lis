@@ -1,0 +1,8 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  let a = names.Node { value: 1, next_node: None }
+  let b = names.Node { value: 2, next_node: Some(&a) }
+  fmt.Println(names.ChainLen(Some(&b)))
+}

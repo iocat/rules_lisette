@@ -1,0 +1,10 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  let p = names.MakeProfile("neo")
+  match p.nick_name {
+    Some(n) => fmt.Println(n, p.tag_list, p.score_map),
+    None => fmt.Println("none"),
+  }
+}

@@ -1,0 +1,13 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  let m = names.MemStore { last_value: 5 }
+  fmt.Println(names.ReadStore(m), m.get_key("k").unwrap_or(0), m.get_key("q").unwrap_or(0))
+  match m.try_get("k") {
+    Ok(n) => fmt.Println(n),
+    Err(e) => fmt.Println(e),
+  }
+  let s: names.Store = m
+  fmt.Println(s.get_key("k").unwrap_or(0))
+}

@@ -1,0 +1,50 @@
+PASS assoc_fn                       9
+PASS attr_json                      w
+PASS const_literal                  3 hi
+PASS const_more                     -1.5 true 120 6
+PASS const_valueless                3s
+PASS enum_method                    true false
+PASS enum_payload_option            hit 7
+FAIL enum_struct_variant_construct    Message: internal error: `go:example.com/names.LoadState.bytes_done` has no Go slot
+FAIL enum_struct_variant_match        Message: internal error: `go:example.com/names.LoadState.bytes_done` has no Go slot
+PASS enum_unit_tuple                fin fin idle
+PASS field_multiword                Ada 9
+PASS fn_param                       18
+FAIL fn_param_returning_option      ./main.go:10:28: cannot use func(x int) (int, bool) {…} (value of type func(x int) (int, bool)) as func(int) lisette.Option[int] value in argument to names.CallOpt
+FAIL fn_param_returning_result      ./main.go:10:28: cannot use func(x int) (int, error) {…} (value of type func(x int) (int, error)) as func(int) lisette.Result[int, error] value in argument to names.CallRes
+PASS generic_arg_option             1 2
+PASS generic_enum                   r l1
+PASS generic_fn_method              one 1
+PASS generic_struct_literal         2.5 true
+PASS interface_arg                  <Ada Lovelace> Ada Lovelace
+PASS interface_impl_by_consumer     <cat Tom> cat Tom
+PASS interface_option_impl_by_consumer    ▲ Unused parameter     ╭─[src/main.lis:9:24]   8 │ impl OneStore {   9 │   pub fn get_key(self, key: string) -> Option<int> {     ·                        ─┬─     ·
+PASS interface_option_method        5 5 0 5 5
+PASS method_multiword               Ada Lovelace 36 Ada Lovelace ADA LOVELACE
+PASS method_mut_ref                 13
+PASS mut_param                      [11 12 13]
+FAIL option_field_read              ./main.go:13:46: cannot use raw (variable of struct type lisette.Option[string]) as *string value in argument to lisette.OptionFromPointer[string]
+FAIL option_field_write             ./main.go:11:31: cannot use &ptr (value of type *string) as lisette.Option[string] value in struct literal
+FAIL option_param                   ./main.go:11:28: cannot use &ptr (value of type *int) as lisette.Option[int] value in argument to names.TakeOpt
+FAIL option_ref_field               ./main.go:10:38: cannot use nil as lisette.Option[*names.Node] value in struct literal
+PASS option_ref_return              Ref Erent none
+PASS option_slice_return            [1 2]
+PASS private_field_eq               true false
+PASS ref_param                      Ada Lovelace
+FAIL result                         ./main.go:10:13: assignment mismatch: 2 variables but names.ParseAge returns 1 value
+FAIL result_enum_error              ./main.go:11:15: assignment mismatch: 2 variables but names.ParseTyped returns 1 value
+PASS result_error                   ok 3 err empty
+FAIL result_of_option               ./main.go:16:44: cannot use ret (variable of struct type lisette.Option[int]) as *int value in argument to lisette.OptionFromPointer[int]
+PASS result_param                   3 -1
+PASS result_unit_error              err empty
+PASS slice_map_return               2 C D 26
+FAIL slice_of_option                ./main.go:14:11: invalid operation: v != nil (mismatched types lisette.Option[int] and untyped nil)
+PASS struct_embed                   80 [svc]  [svc] up
+PASS tuple_field_param              5 2
+PASS tuple_return                   1 3
+FAIL tuple_return_with_option       ./main.go:12:43: cannot use ret (variable of struct type lisette.Option[int]) as *int value in argument to lisette.OptionFromPointer[int]
+FAIL tuple_struct                     Message: internal error: a Go field is read by name
+PASS tuple_struct_cast              4
+PASS tuple_struct_construct         3
+PASS type_alias                     9
+PASS varargs                        6

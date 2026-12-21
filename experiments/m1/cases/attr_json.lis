@@ -1,0 +1,7 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  let w = names.MakeWire()
+  fmt.Println(w.user_name)
+}

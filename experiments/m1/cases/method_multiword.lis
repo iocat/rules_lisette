@@ -1,0 +1,9 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  match names.FindPerson(1) {
+    Some(p) => fmt.Println(p.full_name(), p.with_age(36).age, p.display_name(), p.describe_it(true)),
+    None => fmt.Println("none"),
+  }
+}

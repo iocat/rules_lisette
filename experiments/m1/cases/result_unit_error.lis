@@ -1,0 +1,9 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  match names.CheckIt("") {
+    Ok(_) => fmt.Println("ok"),
+    Err(e) => fmt.Println("err", e),
+  }
+}

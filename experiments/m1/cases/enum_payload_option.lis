@@ -1,0 +1,10 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  match names.LookUp(1) {
+    names.Lookup.Hit(Some(n)) => fmt.Println("hit", n),
+    names.Lookup.Hit(None) => fmt.Println("hit none"),
+    names.Lookup.Miss => fmt.Println("miss"),
+  }
+}

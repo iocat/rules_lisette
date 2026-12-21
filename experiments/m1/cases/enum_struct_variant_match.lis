@@ -1,0 +1,12 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  let st = names.MakeProgress(1, 2)
+  let label = match st {
+    names.LoadState.NotStarted => "n",
+    names.LoadState.InProgress { bytes_done, total_bytes } => f"{bytes_done}/{total_bytes}",
+    names.LoadState.Done(m) => m,
+  }
+  fmt.Println(label)
+}

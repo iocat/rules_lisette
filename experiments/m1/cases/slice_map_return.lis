@@ -1,0 +1,7 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  let us = names.AllUsers()
+  fmt.Println(us.length(), us[1].full_name(), names.CountMap()["z"])
+}

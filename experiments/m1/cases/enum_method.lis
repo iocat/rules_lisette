@@ -1,0 +1,6 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  fmt.Println(names.LoadState.Done("x").is_done(), names.LoadState.NotStarted.is_done())
+}

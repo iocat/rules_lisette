@@ -1,3 +1,5 @@
 /bazel-*
 target/
 /experiments/m0/out/
+/experiments/m1/out/
+/experiments/m1/app/src/main.lis

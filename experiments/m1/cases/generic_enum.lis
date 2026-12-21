@@ -1,0 +1,15 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  let e: names.Either<int, string> = names.Either.Right("r")
+  let d = match e {
+    names.Either.Left(n) => f"l{n}",
+    names.Either.Right(s) => s,
+  }
+  let f = match names.PickLeft(1, "x") {
+    names.Either.Left(n) => f"l{n}",
+    names.Either.Right(s) => s,
+  }
+  fmt.Println(d, f)
+}

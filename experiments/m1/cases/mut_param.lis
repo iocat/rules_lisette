@@ -1,0 +1,8 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  let mut xs = [1, 2, 3]
+  names.BumpAll(xs, 10)
+  fmt.Println(xs)
+}

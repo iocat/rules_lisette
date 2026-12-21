@@ -1,0 +1,12 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  match names.FindPerson(1) {
+    Some(p) => {
+      let id: names.UserId = names.UserIdOf(p)
+      fmt.Println(id)
+    },
+    None => fmt.Println("none"),
+  }
+}

@@ -1,0 +1,10 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  match names.ResOfOpt(4) {
+    Ok(Some(n)) => fmt.Println("some", n),
+    Ok(None) => fmt.Println("none"),
+    Err(e) => fmt.Println(e),
+  }
+}

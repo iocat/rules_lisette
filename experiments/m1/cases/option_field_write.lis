@@ -1,0 +1,7 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  let p = names.Profile { nick_name: Some("trin"), tag_list: ["a"], score_map: Map.new<string, int>() }
+  fmt.Println(names.NickOf(p))
+}

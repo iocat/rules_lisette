@@ -1,0 +1,7 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  let r = names.Pair { left_side: 2.5, right_side: true }
+  fmt.Println(r.left_side, r.right_side)
+}

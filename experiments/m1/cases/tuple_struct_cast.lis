@@ -1,0 +1,7 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  let m = names.DoubleMeters(names.Meters(1.5))
+  fmt.Println((m as float64) + 1.0)
+}

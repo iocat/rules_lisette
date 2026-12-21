@@ -1,0 +1,13 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  match names.FindPerson(1) {
+    Some(p) => {
+      let mut w = p
+      w.grow_older(4)
+      fmt.Println(w.age)
+    },
+    None => fmt.Println("none"),
+  }
+}

@@ -1,0 +1,13 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  match names.ParseStrict("abc") {
+    Ok(n) => fmt.Println("ok", n),
+    Err(e) => fmt.Println("err", e),
+  }
+  match names.ParseStrict("") {
+    Ok(n) => fmt.Println("ok", n),
+    Err(e) => fmt.Println("err", e),
+  }
+}

@@ -1,0 +1,6 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  fmt.Println(names.SumAll(1, 2, 3))
+}

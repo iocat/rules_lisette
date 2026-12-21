@@ -1,0 +1,143 @@
+import "go:strings"
+import "go:time"
+
+pub const MAX_SIZE: int = 3
+pub const GREETING: string = "hi"
+pub const TIMEOUT: time.Duration = time.Second * 3
+const HIDDEN_LIMIT: int = 9
+
+pub struct UserRow {
+  pub first_name: string,
+  last_name: string,
+  pub age: int,
+}
+
+impl UserRow {
+  pub fn new(first_name: string, last_name: string) -> UserRow {
+    UserRow { first_name, last_name, age: helper_fn() }
+  }
+
+  pub fn full_name(self) -> string {
+    self.first_name + " " + self.last_name
+  }
+
+  pub fn with_age(self, age: int) -> UserRow {
+    UserRow { first_name: self.first_name, last_name: self.last_name, age }
+  }
+
+  pub fn grow_older(self: mut Ref<UserRow>, by_years: int) {
+    self.age += by_years
+  }
+
+  fn secret_code(self) -> int {
+    self.age * 2
+  }
+}
+
+fn helper_fn() -> int {
+  HIDDEN_LIMIT
+}
+
+pub fn find_person(id: int) -> Option<UserRow> {
+  if id == 1 {
+    Some(UserRow.new("Ada", "Lovelace"))
+  } else {
+    None
+  }
+}
+
+pub fn parse_age(s: string) -> Result<int, string> {
+  if strings.HasPrefix(s, "x") {
+    Err("bad age")
+  } else {
+    Ok(s.length())
+  }
+}
+
+pub struct Pair<A, B> {
+  pub left_side: A,
+  pub right_side: B,
+}
+
+impl<A, B> Pair<A, B> {
+  pub fn swap_sides(self) -> Pair<B, A> {
+    Pair { left_side: self.right_side, right_side: self.left_side }
+  }
+}
+
+pub fn make_pair<A, B>(a: A, b: B) -> Pair<A, B> {
+  Pair { left_side: a, right_side: b }
+}
+
+pub interface Named {
+  fn display_name() -> string
+}
+
+pub interface Describer {
+  embed Named
+  fn describe_it(loud_mode: bool) -> string
+}
+
+impl UserRow {
+  pub fn display_name(self) -> string {
+    self.full_name()
+  }
+
+  pub fn describe_it(self, loud_mode: bool) -> string {
+    if loud_mode {
+      strings.ToUpper(self.full_name())
+    } else {
+      self.full_name()
+    }
+  }
+}
+
+pub fn show_named(n: Named) -> string {
+  "<" + n.display_name() + ">"
+}
+
+pub fn largest_of<T: Named>(items: Slice<T>) -> string {
+  let mut out = ""
+  for it in items {
+    out = it.display_name()
+  }
+  out
+}
+
+pub enum LoadState {
+  NotStarted,
+  InProgress { bytes_done: int, total_bytes: int },
+  Done(string),
+}
+
+pub fn state_label(s: LoadState) -> string {
+  match s {
+    LoadState.NotStarted => "idle",
+    LoadState.InProgress { bytes_done, total_bytes } => "busy",
+    LoadState.Done(msg) => msg,
+  }
+}
+
+pub fn bump_all(xs: mut Slice<int>, by: int) {
+  let mut i = 0
+  while i < xs.length() {
+    xs[i] += by
+    i += 1
+  }
+}
+
+pub struct Meters(float64)
+
+pub type UserId = int
+
+pub fn double_meters(m: Meters) -> Meters {
+  Meters(m.0 * 2.0)
+}
+
+pub fn user_id_of(u: UserRow) -> UserId {
+  u.age
+}
+
+pub fn make_progress(bytes_done: int, total_bytes: int) -> LoadState {
+  LoadState.InProgress { bytes_done, total_bytes }
+}

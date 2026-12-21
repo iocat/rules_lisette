@@ -1,0 +1,11 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  for o in names.OptList() {
+    match o {
+      Some(n) => fmt.Println(n),
+      None => fmt.Println("none"),
+    }
+  }
+}

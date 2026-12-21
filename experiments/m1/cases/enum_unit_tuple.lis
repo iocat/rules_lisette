@@ -1,0 +1,12 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  let d = names.LoadState.Done("fin")
+  let label = match d {
+    names.LoadState.NotStarted => "n",
+    names.LoadState.InProgress { .. } => "p",
+    names.LoadState.Done(m) => m,
+  }
+  fmt.Println(label, names.StateLabel(d), names.StateLabel(names.LoadState.NotStarted))
+}

@@ -1,0 +1,6 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  fmt.Println(names.Ratio, names.Enabled, names.Letter, names.DoubleMax)
+}

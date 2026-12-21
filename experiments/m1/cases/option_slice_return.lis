@@ -1,0 +1,9 @@
+import "go:example.com/names"
+import "go:fmt"
+
+fn main() {
+  match names.MaybeList(1) {
+    Some(xs) => fmt.Println(xs),
+    None => fmt.Println("none"),
+  }
+}

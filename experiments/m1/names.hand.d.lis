@@ -1,0 +1,199 @@
+// Hand-written: the spelling that the cases in cases/ were run against.
+import "go:time"
+
+pub const MaxSize: int = 3
+pub const Greeting: string = "hi"
+pub const Timeout: time.Duration
+
+pub struct UserRow {
+  pub first_name: string,
+  last_name: string,
+  pub age: int,
+}
+
+impl UserRow {
+  pub fn new(first_name: string, last_name: string) -> UserRow
+  pub fn full_name(self) -> string
+  pub fn with_age(self, age: int) -> UserRow
+  pub fn grow_older(self: mut Ref<UserRow>, by_years: int)
+  pub fn display_name(self) -> string
+  pub fn describe_it(self, loud_mode: bool) -> string
+}
+
+pub fn FindPerson(id: int) -> Option<UserRow>
+
+pub fn ParseAge(s: string) -> Result<int, string>
+
+pub struct Pair<A, B> {
+  pub left_side: A,
+  pub right_side: B,
+}
+
+impl<A, B> Pair<A, B> {
+  pub fn swap_sides(self) -> Pair<B, A>
+}
+
+pub fn MakePair<A, B>(a: A, b: B) -> Pair<A, B>
+
+pub interface Named {
+  fn display_name() -> string
+}
+
+pub interface Describer {
+  embed Named
+  fn describe_it(loud_mode: bool) -> string
+}
+
+pub fn ShowNamed(n: Named) -> string
+
+pub fn LargestOf<T: Named>(items: Slice<T>) -> string
+
+pub enum LoadState {
+  NotStarted,
+  InProgress { bytes_done: int, total_bytes: int },
+  Done(string),
+}
+
+pub fn StateLabel(s: LoadState) -> string
+
+pub fn BumpAll(xs: mut Slice<int>, by: int)
+
+pub struct Meters(float64)
+
+pub type UserId = int
+
+pub fn DoubleMeters(m: Meters) -> Meters
+
+pub fn UserIdOf(u: UserRow) -> UserId
+
+pub fn MakeProgress(bytes_done: int, total_bytes: int) -> LoadState
+
+pub fn ParseStrict(s: string) -> Result<int, error>
+
+pub fn CheckIt(s: string) -> Result<(), error>
+
+pub enum ParseError {
+  Empty,
+  TooLong(int),
+}
+
+pub fn ParseTyped(s: string) -> Result<int, ParseError>
+
+pub fn MaybeRef(id: int) -> Option<Ref<UserRow>>
+
+pub fn MaybeList(id: int) -> Option<Slice<int>>
+
+pub fn TakeOpt(x: Option<int>) -> int
+
+pub struct Profile {
+  pub nick_name: Option<string>,
+  pub tag_list: Slice<string>,
+  pub score_map: Map<string, int>,
+}
+
+pub fn MakeProfile(nick: string) -> Profile
+
+pub fn NickOf(p: Profile) -> string
+
+pub fn MinMax(xs: Slice<int>) -> (int, int)
+
+pub fn ApplyTwice(f: fn(int) -> int, x: int) -> int
+
+pub fn OptList() -> Slice<Option<int>>
+
+pub fn RefName(u: Ref<UserRow>) -> string
+
+pub fn SameUser(a: UserRow, b: UserRow) -> bool
+
+impl LoadState {
+  pub fn is_done(self) -> bool
+}
+
+pub enum Lookup {
+  Hit(Option<int>),
+  Miss,
+}
+
+pub fn LookUp(id: int) -> Lookup
+
+pub fn OptAndInt(id: int) -> (Option<int>, int)
+
+pub fn ResOfOpt(id: int) -> Result<Option<int>, error>
+
+pub fn UnwrapRes(r: Result<int, string>) -> int
+
+pub fn CallOpt(f: fn(int) -> Option<int>) -> int
+
+pub struct Node {
+  pub value: int,
+  pub next_node: Option<Ref<Node>>,
+}
+
+pub fn ChainLen(n: Option<Ref<Node>>) -> int
+
+pub interface Store {
+  fn get_key(key: string) -> Option<int>
+  fn put_key(key: string, value: int) -> Result<(), error>
+}
+
+pub struct MemStore {
+  pub last_value: int,
+}
+
+impl MemStore {
+  pub fn get_key(self, key: string) -> Option<int>
+  pub fn put_key(self, key: string, value: int) -> Result<(), error>
+  pub fn try_get(self, key: string) -> Result<int, error>
+}
+
+pub fn ReadStore(s: Store) -> int
+
+pub enum Either<L, R> {
+  Left(L),
+  Right(R),
+}
+
+pub fn PickLeft<L, R>(l: L, r: R) -> Either<L, R>
+
+pub struct Logger {
+  pub prefix_text: string,
+}
+
+impl Logger {
+  pub fn log_line(self, msg: string) -> string
+}
+
+pub struct Service {
+  embed Logger,
+  pub port_number: int,
+}
+
+pub fn MakeService() -> Service
+
+#[json]
+pub struct Wire {
+  pub user_name: string,
+  secret_key: string,
+}
+
+pub fn MakeWire() -> Wire
+
+/// Adds every number.
+pub fn SumAll(xs: VarArgs<int>) -> int
+
+pub fn AllUsers() -> Slice<UserRow>
+
+pub fn CountMap() -> Map<string, int>
+
+pub struct Span {
+  pub bounds: (int, int),
+}
+
+pub fn SpanLen(s: Span, shift: (int, int)) -> int
+
+pub fn CallRes(f: fn(int) -> Result<int, error>) -> int
+
+pub const Ratio: float64 = -1.5
+pub const Enabled: bool = true
+pub const Letter: rune = 'x'
+pub const DoubleMax: int
