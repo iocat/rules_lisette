@@ -31,7 +31,7 @@ echo "build lis_typedef"
 (cd "$root/tools/lis_typedef" && cargo build --release --locked --quiet)
 typedef_tool="$root/tools/lis_typedef/target/release/lis_typedef"
 
-work="$(mktemp -d)"
+work="$(mktemp -d "${TMPDIR:-/tmp}/lis_typedef.XXXXXX")"
 [ -n "${KEEP_WORK:-}" ] && echo "work: $work" || trap 'rm -rf "$work"' EXIT
 
 # differential <case> <module path> <consumer main.lis> <library file>...

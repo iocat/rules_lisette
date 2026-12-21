@@ -7,8 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use lisette_format::format_source;
 use lisette_syntax::ast::{
-    Annotation, Attribute, Expression, Generic, ImportAlias, Literal, Span, StructFields, UnaryOperator,
-    VariantFields,
+    Annotation, Attribute, Expression, Generic, ImportAlias, Literal, Span, StructFields,
+    UnaryOperator, VariantFields,
 };
 use lisette_syntax::go_names::{screaming_snake_to_camel, snake_to_camel};
 use lisette_syntax::lex::{Lexer, TokenKind};
@@ -126,10 +126,9 @@ impl Extractor<'_> {
             }
         }
 
+        // Import errors do not stop here: laying the text out still shows
+        // whether the extractor handled every declaration.
         let import_lines = self.used_imports(&imports);
-        if !self.outcome.errors.is_empty() {
-            return;
-        }
 
         let mut unformatted = String::new();
         for line in &import_lines {
@@ -429,7 +428,10 @@ impl Extractor<'_> {
             // `<A: Bound, B>` as written, between the name and the body.
             let after_name = self.slice(file, end(name_span), end(span));
             let cut = after_name.find(['{', '(']).unwrap_or(after_name.len());
-            let names: Vec<&str> = generics.iter().map(|generic| generic.name.as_str()).collect();
+            let names: Vec<&str> = generics
+                .iter()
+                .map(|generic| generic.name.as_str())
+                .collect();
             (
                 after_name[..cut].trim().to_string(),
                 format!("<{}>", names.join(", ")),
@@ -448,8 +450,9 @@ impl Extractor<'_> {
             members.push_str(&format!("  pub fn variants() -> Slice<{name}{applied}>\n"));
         }
         if !members.is_empty() {
-            self.body
-                .push_str(&format!("impl{declared} {name}{applied} {{\n{members}}}\n\n"));
+            self.body.push_str(&format!(
+                "impl{declared} {name}{applied} {{\n{members}}}\n\n"
+            ));
         }
     }
 
@@ -575,7 +578,6 @@ impl Extractor<'_> {
                      `go:` packages; make that package its own library",
                     import.path
                 ));
-                continue;
             }
             match kept.get(&local) {
                 Some((path, _)) if *path != import.path => {
