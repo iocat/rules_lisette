@@ -111,6 +111,14 @@ Beyond the brief:
   several packages is several targets.
 - Two `srcs` with the same file name are an analysis-time error.
 - A `lis_binary` has exactly one `main.lis` among its `srcs`.
+- **Two modes per library.** Strict is the default, for libraries in the
+  repository: `lis_typedef` refuses public signatures that cannot cross a
+  typedef (see `docs/naming.md`), and the library gets its own cached emit.
+  Relaxed is opt-in per target, for libraries that cannot follow those rules,
+  such as imported ones: no typedef is made, and the library's sources are
+  compiled together with each consumer as one Lisette project. Slower, and an
+  edit to it rebuilds its consumers. Relaxed mode is untested; check it first
+  in M2.
 
 ## Layout
 
