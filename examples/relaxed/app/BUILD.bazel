@@ -1,0 +1,10 @@
+load("//lisette:defs.bzl", "lis_binary")
+
+lis_binary(
+    name = "app",
+    srcs = ["main.lis"],
+    deps = [
+        "//examples/chain/shapes",
+        "//examples/relaxed/loose",
+    ],
+)

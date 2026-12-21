@@ -1,0 +1,17 @@
+// A relaxed library is a package of this project: imported by its bare name
+// and called with its source spelling.
+import "loose"
+import "go:example.com/chain/shapes"
+import "go:fmt"
+
+fn main() {
+  fmt.Println(loose.or_zero(Some(41)) + loose.or_zero(None))
+  match loose.parse_side("unit") {
+    Ok(shape) => fmt.Println("area", shapes.Area(shape)),
+    Err(message) => fmt.Println(message),
+  }
+  match loose.parse_side("blob") {
+    Ok(_) => fmt.Println("unexpected"),
+    Err(message) => fmt.Println(message),
+  }
+}

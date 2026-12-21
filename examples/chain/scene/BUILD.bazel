@@ -1,0 +1,10 @@
+load("//lisette:defs.bzl", "lis_library")
+
+# srcs may come from any folder.
+lis_library(
+    name = "scene",
+    srcs = ["model/scene.lis"],
+    importpath = "example.com/chain/scene",
+    visibility = ["//examples:__subpackages__"],
+    deps = ["//examples/chain/shapes"],
+)

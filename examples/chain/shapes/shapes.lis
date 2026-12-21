@@ -1,0 +1,34 @@
+// The bottom of the chain. Its sources sit in no src/ folder and beside no
+// lisette.toml: the build stages them.
+import "go:math"
+
+pub enum Shape {
+  Circle(float64),
+  Rect(float64, float64),
+}
+
+pub struct Point {
+  pub x: int,
+  pub y: int,
+}
+
+impl Point {
+  pub fn norm1(self) -> int {
+    abs(self.x) + abs(self.y)
+  }
+}
+
+pub fn area(s: Shape) -> float64 {
+  match s {
+    Shape.Circle(r) => math.Pi * r * r,
+    Shape.Rect(w, h) => w * h,
+  }
+}
+
+pub fn find_point(id: int) -> Option<Point> {
+  if id == 1 {
+    Some(Point { x: 3, y: -4 })
+  } else {
+    None
+  }
+}

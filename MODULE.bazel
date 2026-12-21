@@ -5,4 +5,15 @@ module(
     version = "0.0.0",
 )
 
-# rules_go arrives with M2, which compiles the emitted Go; see docs/brief.md.
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "rules_go", version = "0.66.0")
+
+# lis needs Go 1.26 or newer for gofmt and `go mod tidy`; the same SDK compiles
+# the emitted Go.
+go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")
+go_sdk.download(version = "1.26.4")
+
+lisette = use_extension("//lisette:extensions.bzl", "lisette")
+use_repo(lisette, "lis_toolchains")
+
+register_toolchains("@lis_toolchains//:all")

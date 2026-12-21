@@ -1,0 +1,18 @@
+// A library whose API cannot cross a typedef: an Option as a parameter, and a
+// Result whose error is not `error`. lis_typedef refuses it, so it is relaxed.
+import "go:example.com/chain/shapes"
+
+pub fn or_zero(value: Option<int>) -> int {
+  match value {
+    Some(n) => n,
+    None => 0,
+  }
+}
+
+pub fn parse_side(text: string) -> Result<shapes.Shape, string> {
+  if text == "unit" {
+    Ok(shapes.Shape.Rect(1.0, 1.0))
+  } else {
+    Err("unknown shape: " + text)
+  }
+}

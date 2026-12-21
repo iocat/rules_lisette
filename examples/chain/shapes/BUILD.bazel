@@ -1,0 +1,11 @@
+load("//lisette:defs.bzl", "lis_library")
+
+lis_library(
+    name = "shapes",
+    srcs = [
+        "helpers.lis",
+        "shapes.lis",
+    ],
+    importpath = "example.com/chain/shapes",
+    visibility = ["//examples:__subpackages__"],
+)

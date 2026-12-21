@@ -1,0 +1,24 @@
+// The middle of the chain. Its public API mentions a type of the library
+// below, so its typedef imports that library and a consumer needs both.
+import "go:example.com/chain/shapes"
+
+pub struct Scene {
+  pub title: string,
+  pub items: Slice<shapes.Shape>,
+}
+
+pub fn total_area(scene: Scene) -> float64 {
+  let mut total = 0.0
+  for item in scene.items {
+    total = total + shapes.Area(item)
+  }
+  total
+}
+
+pub fn first_item(scene: Scene) -> Option<shapes.Shape> {
+  if scene.items.length() > 0 {
+    Some(scene.items[0])
+  } else {
+    None
+  }
+}

@@ -1,0 +1,9 @@
+load("@rules_go//go:def.bzl", "go_binary")
+
+# The emit wrapper: runs `lis emit` for one target in a scratch project.
+go_binary(
+    name = "lis_emit",
+    srcs = ["main.go"],
+    pure = "on",
+    visibility = ["//visibility:public"],
+)

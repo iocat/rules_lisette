@@ -1,0 +1,8 @@
+// A second file of the same package; private to it.
+fn abs(n: int) -> int {
+  if n < 0 {
+    -n
+  } else {
+    n
+  }
+}

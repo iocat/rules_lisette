@@ -1,0 +1,7 @@
+# Built with cargo by the repository rule in //lisette/private:repositories.bzl.
+exports_files([
+    "Cargo.toml",
+    "Cargo.lock",
+    "src/main.rs",
+    "src/extract.rs",
+])

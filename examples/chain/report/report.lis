@@ -1,0 +1,20 @@
+// The top of the chain: it imports the middle only, and still matches on an
+// enum that the bottom declares.
+import "go:example.com/chain/scene"
+import "go:example.com/chain/shapes"
+import "go:fmt"
+
+pub fn summary(s: scene.Scene) -> string {
+  let first = match scene.FirstItem(s) {
+    Some(item) => describe(item),
+    None => "nothing",
+  }
+  fmt.Sprintf("%s: area %.1f, first is %s", s.title, scene.TotalArea(s), first)
+}
+
+fn describe(item: shapes.Shape) -> string {
+  match item {
+    shapes.Shape.Circle(_) => "a circle",
+    shapes.Shape.Rect(_, _) => "a rectangle",
+  }
+}

@@ -1,0 +1,16 @@
+import "go:example.com/chain/report"
+import "go:example.com/chain/scene"
+import "go:example.com/chain/shapes"
+import "go:fmt"
+
+fn main() {
+  let s = scene.Scene {
+    title: "demo",
+    items: [shapes.Shape.Rect(2.0, 3.0), shapes.Shape.Circle(1.0)],
+  }
+  fmt.Println(report.Summary(s))
+  match shapes.FindPoint(1) {
+    Some(p) => fmt.Println("point", p.x, p.y, "norm", p.norm1()),
+    None => fmt.Println("no point"),
+  }
+}

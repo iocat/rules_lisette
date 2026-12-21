@@ -1,0 +1,30 @@
+"""The Lisette toolchain: one pinned `lis` for the whole build."""
+
+load("@rules_go//go:def.bzl", "GoArchive")
+load("//lisette/private:providers.bzl", "LisToolchainInfo")
+
+def _lis_toolchain_impl(ctx):
+    return [platform_common.ToolchainInfo(
+        lis = LisToolchainInfo(
+            version = ctx.attr.version,
+            lis = ctx.file.lis,
+            lis_typedef = ctx.file.lis_typedef,
+            goproxy = ctx.attr.goproxy[DefaultInfo].files,
+            goproxy_root = ctx.file.goproxy_root,
+            prelude = ctx.attr.prelude[GoArchive],
+        ),
+    )]
+
+lis_toolchain = rule(
+    implementation = _lis_toolchain_impl,
+    doc = "Describes one Lisette compiler. Everything here must be of the same lis version: " +
+          "upstream and downstream targets have to agree on how types are laid out in Go.",
+    attrs = {
+        "version": attr.string(mandatory = True, doc = "The lis version, e.g. 0.13.2. It is part of the path a typedef is staged at."),
+        "lis": attr.label(mandatory = True, allow_single_file = True, cfg = "exec", doc = "The lis binary."),
+        "lis_typedef": attr.label(mandatory = True, allow_single_file = True, cfg = "exec", doc = "The typedef extractor."),
+        "goproxy": attr.label(mandatory = True, doc = "The files of a GOPROXY directory holding the prelude module, for `go mod tidy` inside `lis emit`."),
+        "goproxy_root": attr.label(mandatory = True, allow_single_file = True, doc = "A file at the top of that directory."),
+        "prelude": attr.label(mandatory = True, providers = [GoArchive], doc = "The go_library of the prelude module."),
+    },
+)

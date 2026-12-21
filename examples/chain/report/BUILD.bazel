@@ -1,0 +1,12 @@
+load("//lisette:defs.bzl", "lis_library")
+
+lis_library(
+    name = "report",
+    srcs = ["report.lis"],
+    importpath = "example.com/chain/report",
+    visibility = ["//examples:__subpackages__"],
+    deps = [
+        "//examples/chain/scene",
+        "//examples/chain/shapes",
+    ],
+)
