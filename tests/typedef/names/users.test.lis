@@ -1,0 +1,5 @@
+// A test file: lis_typedef must skip it, and this declaration must not reach
+// the typedef.
+pub fn only_in_tests() -> int {
+  1
+}

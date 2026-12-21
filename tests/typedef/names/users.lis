@@ -1,0 +1,203 @@
+// One half of the `names` package. It sits beside no lisette.toml and under
+// no src/ folder on purpose: a library's sources may live anywhere.
+import "go:errors"
+import "go:strings"
+import "go:time"
+
+/// Literal constants keep their value in the typedef.
+pub const MAX_SIZE: int = 3
+pub const GREETING: string = "hi"
+pub const RATIO: float64 = -1.5
+pub const ENABLED: bool = true
+pub const LETTER: rune = 'x'
+
+// Computed constants keep only their type.
+pub const TIMEOUT: time.Duration = time.Second * 3
+pub const DOUBLE_MAX: int = MAX_SIZE * 2
+
+const HIDDEN_LIMIT: int = 9
+
+pub struct UserRow {
+  pub first_name: string,
+  last_name: string, // private, and still listed in the typedef
+  pub age: int,
+}
+
+impl UserRow {
+  /// An associated function: `NewUserRow` in Go.
+  pub fn new(first_name: string, last_name: string) -> UserRow {
+    UserRow { first_name, last_name, age: helper_fn() }
+  }
+
+  pub fn full_name(self) -> string {
+    self.first_name + " " + self.last_name
+  }
+
+  pub fn with_age(self, age: int) -> UserRow {
+    UserRow { first_name: self.first_name, last_name: self.last_name, age }
+  }
+
+  pub fn grow_older(self: mut Ref<UserRow>, by_years: int) {
+    self.age += by_years
+  }
+
+  fn secret_code(self) -> int {
+    self.age * 2
+  }
+
+  pub fn public_code(self) -> int {
+    self.secret_code() + 1
+  }
+}
+
+fn helper_fn() -> int {
+  HIDDEN_LIMIT
+}
+
+pub fn find_person(id: int) -> Option<UserRow> {
+  if id == 1 {
+    Some(UserRow.new("Ada", "Lovelace"))
+  } else {
+    None
+  }
+}
+
+pub fn find_ref(id: int) -> Option<Ref<UserRow>> {
+  if id == 1 {
+    let u = UserRow.new("Ref", "Erent")
+    Some(&u)
+  } else {
+    None
+  }
+}
+
+pub fn parse_age(s: string) -> Result<int, error> {
+  if strings.HasPrefix(s, "x") {
+    Err(errors.New("bad age"))
+  } else {
+    Ok(s.length())
+  }
+}
+
+pub fn check_name(s: string) -> Result<(), error> {
+  if s == "" {
+    Err(errors.New("empty"))
+  } else {
+    Ok(())
+  }
+}
+
+pub fn ref_name(u: Ref<UserRow>) -> string {
+  u.full_name()
+}
+
+pub fn same_user(a: UserRow, b: UserRow) -> bool {
+  a == b
+}
+
+pub fn all_users() -> Slice<UserRow> {
+  [UserRow.new("A", "B"), UserRow.new("C", "D")]
+}
+
+pub fn count_map() -> Map<string, int> {
+  let mut m = Map.new<string, int>()
+  m["z"] = 26
+  m
+}
+
+pub fn bump_all(xs: mut Slice<int>, by: int) {
+  let mut i = 0
+  while i < xs.length() {
+    xs[i] += by
+    i += 1
+  }
+}
+
+pub fn min_max(xs: Slice<int>) -> (int, int) {
+  let mut lo = xs[0]
+  let mut hi = xs[0]
+  for x in xs {
+    if x < lo {
+      lo = x
+    }
+    if x > hi {
+      hi = x
+    }
+  }
+  (lo, hi)
+}
+
+pub fn apply_twice(f: fn(int) -> int, x: int) -> int {
+  f(f(x))
+}
+
+pub fn sum_all(xs: VarArgs<int>) -> int {
+  let mut t = 0
+  for x in xs {
+    t += x
+  }
+  t
+}
+
+pub fn wait_for(d: time.Duration) -> string {
+  d.String()
+}
+
+pub interface Named {
+  fn display_name() -> string
+}
+
+pub interface Describer {
+  embed Named
+  fn describe_it(loud_mode: bool) -> string
+}
+
+pub interface Store {
+  fn get_key(key: string) -> Option<int>
+  fn put_key(key: string, value: int) -> Result<(), error>
+}
+
+// A second impl block for the same type, with the interface's methods.
+impl UserRow {
+  pub fn display_name(self) -> string {
+    self.full_name()
+  }
+
+  pub fn describe_it(self, loud_mode: bool) -> string {
+    if loud_mode {
+      strings.ToUpper(self.full_name())
+    } else {
+      self.full_name()
+    }
+  }
+}
+
+pub fn show_named(n: Named) -> string {
+  "<" + n.display_name() + ">"
+}
+
+pub fn describe(d: Describer) -> string {
+  d.describe_it(false) + "/" + d.display_name()
+}
+
+pub fn last_name_of<T: Named>(items: Slice<T>) -> string {
+  let mut out = ""
+  for it in items {
+    out = it.display_name()
+  }
+  out
+}
+
+pub fn read_store(s: Store) -> int {
+  s.get_key("k").unwrap_or(-1)
+}
+
+struct Hidden {
+  pub seen: int,
+}
+
+impl Hidden {
+  pub fn never_listed(self) -> int {
+    self.seen
+  }
+}

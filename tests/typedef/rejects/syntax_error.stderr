@@ -1,0 +1,2 @@
+tests/typedef/rejects/syntax_error.lis:1:22: error: Syntax error (expected `,` or `)`)
+tests/typedef/rejects/syntax_error.lis:4:1: error: Syntax error (expected `)`)

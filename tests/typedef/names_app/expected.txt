@@ -1,0 +1,32 @@
+3 hi -1.5 true 120
+3s 6
+Ada 9 Ada Lovelace 19
+36 Ada Lovelace ADA LOVELACE
+40 true false
+Ada Lovelace
+none
+Ref Erent Ref Erent
+none
+ok 3
+err bad age
+err empty
+2 C D 26
+[11 12 13] 11 13 18 6
+1s
+<Ada Lovelace> <cat Tom> Ada Lovelace/Ada Lovelace
+Ada Lovelace cat Tom
+5 9 0
+5
+put
+1 of 2 1/2 fin
+false true
+hit 7
+r l1
+2 South
+true false Box { items: [1 2] }
+stopped
+one 1 2.5 true
+4 40
+5 2
+80 [svc]  [svc] up
+w

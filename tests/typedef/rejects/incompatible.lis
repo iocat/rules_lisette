@@ -1,0 +1,61 @@
+// Every declaration here type-checks in a consumer and then fails to link, or
+// crashes the consumer's emit. See docs/naming.md.
+
+pub enum ParseError {
+  Empty,
+  TooLong(int),
+}
+
+pub fn result_with_own_error(s: string) -> Result<int, ParseError> {
+  if s == "" {
+    Err(ParseError.Empty)
+  } else {
+    Ok(s.length())
+  }
+}
+
+pub fn option_parameter(x: Option<int>) -> int {
+  x.unwrap_or(-1)
+}
+
+pub fn option_in_slice() -> Slice<Option<int>> {
+  [Some(1), None]
+}
+
+pub fn option_in_tuple(id: int) -> (Option<int>, int) {
+  (Some(id), id)
+}
+
+pub fn option_in_result(id: int) -> Result<Option<int>, error> {
+  Ok(Some(id))
+}
+
+pub fn callback_returning_option(f: fn(int) -> Option<int>) -> int {
+  f(2).unwrap_or(-1)
+}
+
+pub fn callback_returning_result(f: fn(int) -> Result<int, error>) -> int {
+  f(2).unwrap_or(-1)
+}
+
+pub struct Profile {
+  pub nick_name: Option<string>,
+  private_option_is_fine: Option<int>,
+}
+
+impl Profile {
+  pub fn rename(self, to: Option<string>) -> Profile {
+    Profile { nick_name: to, private_option_is_fine: self.private_option_is_fine }
+  }
+}
+
+pub interface Finder {
+  fn find_it(key: Option<string>) -> Option<int>
+}
+
+pub type MaybeInt = Option<int>
+
+pub enum LoadState {
+  NotStarted,
+  InProgress { bytes_done: int, total_bytes: int },
+}

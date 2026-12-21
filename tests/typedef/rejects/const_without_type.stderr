@@ -1,0 +1,2 @@
+tests/typedef/rejects/const_without_type.lis:3:11: error: pub const TIMEOUT has no explicit type. Write `pub const TIMEOUT: Type = ...`; a typedef cannot infer it
+tests/typedef/rejects/const_without_type.lis:5:11: error: pub const LIMIT has no explicit type. Write `pub const LIMIT: Type = ...`; a typedef cannot infer it

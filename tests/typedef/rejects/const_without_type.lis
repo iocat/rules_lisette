@@ -1,0 +1,7 @@
+import "go:time"
+
+pub const TIMEOUT = time.Second * 3
+
+pub const LIMIT = 3
+
+const PRIVATE_NEEDS_NONE = 4
