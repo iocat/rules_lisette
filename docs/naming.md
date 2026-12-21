@@ -164,10 +164,10 @@ dependencies and of the local module's `go.mod` and `.go` files
 the stock generator runs. A typedef staged into a fresh project is therefore
 thrown away (seen: "Generating typedefs for 1 Go import(s)").
 
-The tests work around it the way M0 did: run `lis check` once so the stock
-generator writes the stamps, then overwrite the typedef. The M2 emit wrapper
-needs a real answer: write the two stamp files itself, or find a dependency
-form that is not stamped.
+`tests/typedef/run.sh` works around it the way M0 did: run `lis check` once
+so the stock generator writes the stamps, then overwrite the typedef. The
+rules do not use local paths: a dependency declared at a version is not
+stamped. See [staging.md](staging.md).
 
 ## Not tested
 

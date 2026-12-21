@@ -166,7 +166,7 @@
   "moduleExtensions": {
     "//lisette:extensions.bzl%lisette": {
       "general": {
-        "bzlTransitiveDigest": "qsEgziwjQ1xlBmNeV4O6BjHrEbA417/sN1VkBpN4Xao=",
+        "bzlTransitiveDigest": "rAlYC//Mz+VAvVQnpOobXuCPe6GnrR6CFohooISMPgs=",
         "usagesDigest": "YAjnttbbUVIz4mwomL1bMnGv3iwEYkhM9nTDSEQy3IE=",
         "recordedFileInputs": {},
         "recordedDirentsInputs": {},
@@ -225,7 +225,18 @@
             }
           }
         },
-        "recordedRepoMappingEntries": []
+        "recordedRepoMappingEntries": [
+          [
+            "",
+            "go_host_compatible_sdk_label",
+            "rules_go++go_sdk+go_host_compatible_sdk_label"
+          ],
+          [
+            "rules_go++go_sdk+go_host_compatible_sdk_label",
+            "main___download_0_darwin_arm64",
+            "rules_go++go_sdk+main___download_0_darwin_arm64"
+          ]
+        ]
       }
     },
     "@@rules_kotlin+//src/main/starlark/core/repositories:bzlmod_setup.bzl%rules_kotlin_extensions": {

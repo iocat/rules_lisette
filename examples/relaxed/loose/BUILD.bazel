@@ -1,4 +1,4 @@
-load("//lisette:defs.bzl", "lis_library")
+load("@rules_lisette//lisette:defs.bzl", "lis_library")
 
 # Compiled from source with each consumer; it depends on a strict library.
 lis_library(
@@ -6,6 +6,6 @@ lis_library(
     srcs = ["loose.lis"],
     importpath = "example.com/relaxed/loose",
     relaxed = True,
-    visibility = ["//examples:__subpackages__"],
-    deps = ["//examples/chain/shapes"],
+    visibility = ["//:__subpackages__"],
+    deps = ["//chain/shapes"],
 )

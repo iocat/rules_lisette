@@ -7,6 +7,10 @@ load(":versions.bzl", "LIS_VERSIONS", "PLATFORM_CONSTRAINTS")
 
 PRELUDE_MODULE = "github.com/ivov/lisette/prelude"
 
+def go_proxy_escape(module):
+    """A module path as the GOPROXY protocol spells it: A becomes !a."""
+    return "".join(["!" + c.lower() if c.isupper() else c for c in module.elems()])
+
 def _lis_release_impl(ctx):
     triple, sha256 = LIS_VERSIONS[ctx.attr.version].platforms[ctx.attr.platform]
     ctx.download_and_extract(

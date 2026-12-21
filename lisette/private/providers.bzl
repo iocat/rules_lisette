@@ -6,7 +6,7 @@ LisInfo = provider(
         "importpath": "The Go module path of the library; consumers write `import \"go:<importpath>\"`.",
         "relaxed": "True if the library has no typedef and is compiled from source with each consumer.",
         "typedef": "The library's `.d.lis` typedef (File), or None for a relaxed library.",
-        "transitive_typedefs": "Depset of struct(importpath, typedef): every typedef a consumer's emit must stage.",
+        "transitive_typedefs": "Depset of typedef_entry: every typedef a consumer's emit must stage.",
         "relaxed_packages": "Depset, dependencies first, of struct(package, srcs): the relaxed libraries a consumer compiles as sub-packages of its own project.",
         "go_archives": "Depset of GoArchive: the Go a consumer of a relaxed library must compile against. Empty for a strict library, whose target provides GoArchive itself.",
     },
@@ -23,3 +23,16 @@ LisToolchainInfo = provider(
         "prelude": "GoArchive of github.com/ivov/lisette/prelude at the compiler's version.",
     },
 )
+
+def typedef_entry(importpath, typedef, module = None, version = ""):
+    """One typedef for an emit to stage.
+
+    Args:
+      importpath: the Go package the typedef describes.
+      typedef: the .d.lis File.
+      module: the Go module that holds the package; a Lisette library is a
+        module of its own.
+      version: the module's version; empty for a Lisette library, which is
+        declared at a placeholder version.
+    """
+    return struct(importpath = importpath, typedef = typedef, module = module or importpath, version = version)

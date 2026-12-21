@@ -1,0 +1,36 @@
+# Targets that must not build; tests/rules/run.sh checks each message.
+load("@rules_lisette//lisette:defs.bzl", "lis_binary", "lis_library")
+
+# Two sources with one file name: an analysis-time error.
+lis_library(
+    name = "duplicate_names",
+    srcs = [
+        "a/same.lis",
+        "b/same.lis",
+    ],
+    importpath = "example.com/bad/duplicate",
+    tags = ["manual"],
+)
+
+# A binary without a main.lis.
+lis_binary(
+    name = "no_main",
+    srcs = ["a/same.lis"],
+    tags = ["manual"],
+)
+
+# lis takes a module path without a dot for the Go standard library.
+lis_library(
+    name = "no_dot",
+    srcs = ["a/same.lis"],
+    importpath = "bad/nodot",
+    tags = ["manual"],
+)
+
+# A strict library whose API cannot cross a typedef: lis_typedef refuses it.
+lis_library(
+    name = "incompatible",
+    srcs = ["incompatible.lis"],
+    importpath = "example.com/bad/incompatible",
+    tags = ["manual"],
+)

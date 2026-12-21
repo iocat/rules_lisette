@@ -1,0 +1,22 @@
+"""Examples for rules_lisette, as a module of their own: they use the rules
+the way another repository would. tests/rules/run.sh builds them."""
+
+module(name = "rules_lisette_examples")
+
+bazel_dep(name = "rules_lisette", version = "0.0.0")
+local_path_override(
+    module_name = "rules_lisette",
+    path = "..",
+)
+
+# A third-party Go module for examples/thirdparty. Its typedef is generated
+# when the repository is fetched; the checksums are those of the files
+# proxy.golang.org serves.
+lisette = use_extension("@rules_lisette//lisette:extensions.bzl", "lisette")
+lisette.go_module(
+    path = "github.com/google/uuid",
+    version = "v1.6.0",
+    mod_sha256 = "73da47b6338b00a082fd451aa35a3273d3adc09b8e9bba98dab01091e402af6e",
+    zip_sha256 = "d0f02f377217f42702e259684e06441edbf5140dddcc34ba9bea56038b38a6ed",
+)
+use_repo(lisette, "lis_go_github_com_google_uuid")

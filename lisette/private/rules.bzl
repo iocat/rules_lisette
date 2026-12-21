@@ -12,7 +12,7 @@ byte-identical re-runs no downstream emit.
 """
 
 load("@rules_go//go:def.bzl", "GoArchive", "go_binary", "go_context", "go_rule", "new_go_info")
-load(":providers.bzl", "LisInfo")
+load(":providers.bzl", "LisInfo", "typedef_entry")
 
 LIS_TOOLCHAIN = Label("//lisette:toolchain_type")
 GO_TOOLCHAIN = Label("@rules_go//go:toolchain")
@@ -42,7 +42,7 @@ def _package_name(importpath):
 
 def _collect_deps(ctx):
     """Splits deps into what the emit stages and what the Go compile links."""
-    typedefs = []  # depsets of struct(importpath, typedef)
+    typedefs = []  # depsets of typedef_entry
     relaxed = []  # depsets of struct(package, srcs)
     archives = []  # GoArchive
     for dep in ctx.attr.deps:
@@ -105,15 +105,15 @@ def _emit(ctx, module, srcs, deps):
             args.add("--out", "{}={}".format(go_name, out.path))
         packages[pkg.package] = outs
 
-    modules = {}
+    packages_seen = {}
     for dep in deps.typedefs.to_list():
-        if dep.importpath in modules:
-            if modules[dep.importpath] != dep.typedef:
+        if dep.importpath in packages_seen:
+            if packages_seen[dep.importpath] != dep.typedef:
                 fail("{} reaches two libraries with importpath {}".format(ctx.label, dep.importpath))
             continue
-        modules[dep.importpath] = dep.typedef
+        packages_seen[dep.importpath] = dep.typedef
         inputs.append(dep.typedef)
-        args.add("--dep", "{}={}".format(dep.importpath, dep.typedef.path))
+        args.add("--dep", "{}={}={}={}".format(dep.module, dep.version, dep.importpath, dep.typedef.path))
 
     ctx.actions.run(
         executable = ctx.executable._lis_emit,
@@ -219,9 +219,13 @@ def _lis_library_impl(ctx):
     archive = go.archive(go, info)
 
     return [
-        DefaultInfo(files = depset([archive.data.file])),
+        DefaultInfo(files = depset([archive.data.file, typedef])),
         OutputGroupInfo(
             typedef = depset([typedef]),
+            # The typedef is made whenever the library is built, also when no
+            # Lisette target consumes it: that is where an API that cannot
+            # cross a typedef is refused.
+            _validation = depset([typedef]),
             go_generated_srcs = depset(own_go + [f for outs in packages.values() for f in outs]),
         ),
         LisInfo(
@@ -229,7 +233,7 @@ def _lis_library_impl(ctx):
             relaxed = False,
             typedef = typedef,
             transitive_typedefs = depset(
-                [struct(importpath = importpath, typedef = typedef)],
+                [typedef_entry(importpath, typedef)],
                 transitive = [deps.typedefs],
             ),
             relaxed_packages = depset(order = "postorder"),
@@ -247,7 +251,7 @@ _COMMON_ATTRS = {
     ),
     "deps": attr.label_list(
         providers = [LisInfo],
-        doc = "The lis_library targets this one imports.",
+        doc = "The lis_library targets this one imports, and the packages of third-party Go modules (lisette.go_module).",
     ),
     "_lis_emit": attr.label(
         default = "//tools/lis_emit",

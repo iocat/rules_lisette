@@ -1,0 +1,16 @@
+// A library that imports a third-party Go module. Its typedef was written by
+// the stock generator when the module was fetched (lisette.go_module in
+// MODULE.bazel), so this builds with no network.
+import "go:github.com/google/uuid"
+
+/// The name-based (version 5) UUID of a DNS name: the same on every run.
+pub fn for_host(host: string) -> string {
+  uuid.NewSHA1(uuid.NameSpaceDNS, host as Slice<byte>).String()
+}
+
+pub fn is_valid(text: string) -> bool {
+  match uuid.Validate(text) {
+    Ok(_) => true,
+    Err(_) => false,
+  }
+}

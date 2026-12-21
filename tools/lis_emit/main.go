@@ -73,7 +73,7 @@ func run(args []string) error {
 	fl.StringVar(&module, "module", "", "the project name: the Go module path of the emitted code")
 	fl.Var(&srcs, "src", "a .lis file of the target's own package (repeatable)")
 	fl.Var(&pkgSrcs, "pkg-src", "<package>=<file>: a .lis file of a relaxed dependency (repeatable)")
-	fl.Var(&deps, "dep", "<module path>=<typedef file>: a typedef dependency (repeatable)")
+	fl.Var(&deps, "dep", "<module>=<version>=<package>=<typedef file>: a typedef dependency; an empty version means a Lisette library (repeatable)")
 	fl.Var(&outs, "out", "<path under target/>=<file>: an emitted .go file to keep (repeatable)")
 	fl.StringVar(&keep, "keep", os.Getenv("LIS_EMIT_KEEP"), "leave the scratch project in this directory, for debugging")
 	if err := fl.Parse(args); err != nil {
@@ -134,56 +134,86 @@ func run(args []string) error {
 		staged = append(staged, dst)
 	}
 
-	// Dependencies, in the order lis iterates them: sorted by module path.
-	// Each is declared at a placeholder version, as if it were a published
-	// module; lis refuses a local-path dependency in a library.
-	type dep struct{ module, version, typedef string }
-	var depList []dep
-	for _, entry := range deps {
-		mod, typedef, ok := strings.Cut(entry, "=")
-		if !ok {
-			return fmt.Errorf("--dep %q: want <module path>=<typedef file>", entry)
-		}
-		depList = append(depList, dep{mod, placeholderVersion(mod), typedef})
+	// Dependencies. Each is declared at a version, as a published module is:
+	// lis refuses a local-path dependency in a library. A Lisette library has
+	// no version and gets a placeholder; a module holds one or more packages.
+	type goModule struct {
+		version  string
+		packages map[string]string // package path -> typedef
 	}
-	sort.Slice(depList, func(i, j int) bool { return depList[i].module < depList[j].module })
+	modules := map[string]*goModule{}
+	for _, entry := range deps {
+		parts := strings.SplitN(entry, "=", 4)
+		if len(parts) != 4 {
+			return fmt.Errorf("--dep %q: want <module>=<version>=<package>=<typedef file>", entry)
+		}
+		mod, version, pkg, typedef := parts[0], parts[1], parts[2], parts[3]
+		if version == "" {
+			version = placeholderVersion(mod)
+		}
+		if pkg != mod && !strings.HasPrefix(pkg, mod+"/") {
+			return fmt.Errorf("--dep %q: %s is not a package of %s", entry, pkg, mod)
+		}
+		m := modules[mod]
+		if m == nil {
+			m = &goModule{version, map[string]string{}}
+			modules[mod] = m
+		} else if m.version != version {
+			return fmt.Errorf("the module %s is needed at two versions, %s and %s", mod, m.version, version)
+		}
+		m.packages[pkg] = typedef
+	}
+	// The order lis iterates them in: sorted by module path.
+	moduleNames := make([]string, 0, len(modules))
+	for mod := range modules {
+		moduleNames = append(moduleNames, mod)
+	}
+	sort.Strings(moduleNames)
 
 	toml := fmt.Sprintf("[project]\nname = %q\nversion = \"0.0.0\"\n", module)
-	if len(depList) > 0 {
+	if len(modules) > 0 {
 		toml += "\n[dependencies.go]\n"
 	}
 	stubProxy := filepath.Join(scratch, "goproxy")
 	segment := filepath.Join(project, "target", ".lisette", "typedefs", "lis@v"+lisVersion, hostSegment())
 	var warmDeps []string
-	for _, d := range depList {
-		toml += fmt.Sprintf("%q = %q\n", d.module, d.version)
-		warmDeps = append(warmDeps, d.module+" "+d.version)
+	for _, mod := range moduleNames {
+		m := modules[mod]
+		toml += fmt.Sprintf("%q = %q\n", mod, m.version)
+		warmDeps = append(warmDeps, mod+" "+m.version)
 
-		// What `go mod tidy` resolves the import to: a stub module in a
-		// GOPROXY directory. Its content depends on the module path only,
-		// never on the dependency's Go.
-		if err := writeStubModule(stubProxy, d.module, d.version); err != nil {
+		packages := make([]string, 0, len(m.packages))
+		for pkg := range m.packages {
+			packages = append(packages, pkg)
+		}
+		sort.Strings(packages)
+
+		// What `go mod tidy` resolves the imports to: a stub module in a
+		// GOPROXY directory. Its content depends on the module and package
+		// paths only, never on the dependency's Go.
+		if err := writeStubModule(stubProxy, mod, m.version, packages); err != nil {
 			return err
 		}
-		// Where lis looks for the typedef of a module at a version. Such a
-		// typedef is keyed by the version and carries no stamp of its own.
-		name := path.Base(d.module)
-		dir := filepath.Join(segment, filepath.FromSlash(d.module)+"@"+d.version)
-		if err := copyFile(d.typedef, filepath.Join(dir, name+".d.lis")); err != nil {
-			return err
+		// Where lis looks for the typedef of a package of a module at a
+		// version. Such a typedef is keyed by the version and has no stamp.
+		for _, pkg := range packages {
+			dir := filepath.Join(segment, filepath.FromSlash(mod)+"@"+m.version, filepath.FromSlash(strings.TrimPrefix(strings.TrimPrefix(pkg, mod), "/")))
+			if err := copyFile(m.packages[pkg], filepath.Join(dir, path.Base(pkg)+".d.lis")); err != nil {
+				return err
+			}
 		}
 	}
 	if err := writeFile(filepath.Join(project, "lisette.toml"), toml); err != nil {
 		return err
 	}
-	if len(depList) > 0 {
+	if len(modules) > 0 {
 		// workspace.rs, warm_stamp_for: the imported dependency packages, the
 		// declared dependencies and the stamp of local modules (there are
 		// none). With it in place lis does not start the stock typedef
 		// generator, which would need the dependency's Go and the network.
 		roots, err := importedDeps(staged, func(pkg string) bool {
-			for _, d := range depList {
-				if pkg == d.module || strings.HasPrefix(pkg, d.module+"/") {
+			for mod := range modules {
+				if pkg == mod || strings.HasPrefix(pkg, mod+"/") {
 					return true
 				}
 			}
@@ -352,8 +382,9 @@ func placeholderVersion(module string) string {
 }
 
 // writeStubModule adds module@version to a GOPROXY directory: a go.mod and
-// one empty package. `go mod tidy` only checks that the import resolves.
-func writeStubModule(proxy, module, version string) error {
+// an empty package per package path. `go mod tidy` only checks that each
+// import resolves to a package.
+func writeStubModule(proxy, module, version string, packages []string) error {
 	var escaped strings.Builder // the proxy protocol spells A as !a
 	for _, r := range module {
 		if r >= 'A' && r <= 'Z' {
@@ -364,11 +395,16 @@ func writeStubModule(proxy, module, version string) error {
 	}
 	dir := filepath.Join(proxy, filepath.FromSlash(escaped.String()), "@v")
 	goMod := "module " + module + "\n\ngo 1.26\n"
-	stub := "// Stands in for the module during `lis emit`; the real Go is linked later.\npackage " + goPackageName(path.Base(module)) + "\n"
 
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
-	for _, file := range [][2]string{{"go.mod", goMod}, {"stub.go", stub}} {
+	files := [][2]string{{"go.mod", goMod}}
+	for _, pkg := range packages {
+		rel := strings.TrimPrefix(strings.TrimPrefix(pkg, module), "/")
+		stub := "// Stands in for the package during `lis emit`; the real Go is linked later.\npackage " + goPackageName(path.Base(pkg)) + "\n"
+		files = append(files, [2]string{path.Join(rel, "stub.go"), stub})
+	}
+	for _, file := range files {
 		w, err := zw.Create(module + "@" + version + "/" + file[0])
 		if err != nil {
 			return err

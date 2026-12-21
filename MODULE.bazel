@@ -13,6 +13,9 @@ bazel_dep(name = "rules_go", version = "0.66.0")
 go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")
 go_sdk.download(version = "1.26.4")
 
+# The same SDK runs the typedef generator when a third-party Go module is fetched.
+use_repo(go_sdk, "go_host_compatible_sdk_label")
+
 lisette = use_extension("//lisette:extensions.bzl", "lisette")
 use_repo(lisette, "lis_toolchains")
 

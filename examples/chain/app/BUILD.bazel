@@ -1,11 +1,11 @@
-load("//lisette:defs.bzl", "lis_binary")
+load("@rules_lisette//lisette:defs.bzl", "lis_binary")
 
 lis_binary(
     name = "app",
     srcs = ["main.lis"],
     deps = [
-        "//examples/chain/report",
-        "//examples/chain/scene",
-        "//examples/chain/shapes",
+        "//chain/report",
+        "//chain/scene",
+        "//chain/shapes",
     ],
 )

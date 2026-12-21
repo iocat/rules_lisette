@@ -1,0 +1,7 @@
+import "go:example.com/thirdparty/ids"
+import "go:fmt"
+
+fn main() {
+  let id = ids.ForHost("example.com")
+  fmt.Println(id, ids.IsValid(id), ids.IsValid("not a uuid"))
+}
