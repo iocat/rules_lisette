@@ -1,0 +1,19 @@
+// Hand-written: Lisette-native declarations, not bindgen output.
+
+pub enum Shape {
+  Circle(float64),
+  Rect(float64, float64),
+}
+
+pub struct Point {
+  pub x: int,
+  pub y: int,
+}
+
+impl Point {
+  fn norm1(self) -> int
+}
+
+pub fn Area(s: Shape) -> float64
+
+pub fn Find(id: int) -> Option<Point>

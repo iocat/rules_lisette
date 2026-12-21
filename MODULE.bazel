@@ -1,0 +1,8 @@
+"""Bazel rules for Lisette, a Rust-like language that compiles to Go."""
+
+module(
+    name = "rules_lisette",
+    version = "0.0.0",
+)
+
+# rules_go arrives with M2, which compiles the emitted Go; see docs/brief.md.

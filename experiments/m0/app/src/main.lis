@@ -1,0 +1,14 @@
+import "go:example.com/geo"
+import "go:fmt"
+
+fn main() {
+  let s = geo.Shape.Rect(2.0, 3.0)
+  let a = match s {
+    geo.Shape.Circle(r) => r,
+    geo.Shape.Rect(w, h) => geo.Area(s) + w - w + h - h,
+  }
+  match geo.Find(1) {
+    Some(p) => fmt.Println(a, p.x, p.norm1()),
+    None => fmt.Println("none"),
+  }
+}
