@@ -14,7 +14,7 @@ Nothing is built yet. The milestones, from the brief:
 
 | Milestone | Deliverable | State |
 | --- | --- | --- |
-| M0 Reproduce | The typedef experiment, on macOS with Go 1.26+ | Scripted, not yet run |
+| M0 Reproduce | The typedef experiment, on macOS with Go 1.26+ | Passed 2026-12-20, macOS arm64, lis 0.13.2, Go 1.26 |
 | M1 Extractor | `lis_typedef` for single-package libraries | Not started |
 | M2 Rules | `lis_library`, `lis_binary`, toolchain, emit wrapper | Not started |
 | M3 Hermetic | Sandboxed, offline actions | Not started |
@@ -36,6 +36,16 @@ It emits `geo`, lets the stock generator make a typedef for it, swaps in the
 hand-written `experiments/m0/geo.d.lis`, and expects `lis run` to print
 `6 3 7` and a non-exhaustive match on `geo.Shape` to be rejected. The stock
 typedef and its path are kept in `experiments/m0/out/` for comparison.
+
+What the run on macOS settled, of the brief's open questions:
+
+1. It reproduces: `lis emit` exits cleanly, `lis run` prints `6 3 7`, and the
+   non-exhaustive match is rejected.
+2. The stock generator does not bring `Shape` back as an enum. It writes a
+   plain struct with a `Tag` field, `ShapeTag` constants and `MakeShape*`
+   functions, and Go-cased names (`X`, `Norm1`), so a consumer loses
+   exhaustiveness. See `experiments/m0/reference/geo.stock.d.lis`.
+3. The typedef directory's target segment on macOS is `darwin_arm64`.
 
 ## Layout
 

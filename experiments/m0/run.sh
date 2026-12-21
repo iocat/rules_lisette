@@ -23,13 +23,16 @@ echo "1. emit geo"
 [ -f "$work/geo/target/geo.go" ] || fail "geo/target/geo.go was not written"
 
 echo "2. check app with the stock generator, and keep what it made"
-(cd "$work/app" && lis check)
+# main.lis is written against the hand-written typedef, so this check may
+# fail on the stock one; the step is only here to make and keep that typedef.
+(cd "$work/app" && lis check) >"$work/stock_check.log" 2>&1 || echo "   (check against the stock typedef failed, as expected)"
 stock="$(find "$work/app/target/.lisette/typedefs" -name geo.d.lis | head -1)"
 [ -n "$stock" ] || fail "the stock generator left no geo.d.lis under app/target/.lisette/typedefs"
 echo "   typedef path: ${stock#"$work"/}"
 mkdir -p "$here/out"
 cp "$stock" "$here/out/geo.stock.d.lis"
 printf '%s\n' "${stock#"$work"/}" >"$here/out/typedef_path.txt"
+cp "$work/stock_check.log" "$here/out/stock_check.log"
 
 echo "3. replace it with the hand-written typedef, then check and run"
 cp "$here/geo.d.lis" "$stock"
