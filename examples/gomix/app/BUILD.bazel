@@ -1,0 +1,7 @@
+load("@rules_lisette//lisette:defs.bzl", "lis_binary")
+
+lis_binary(
+    name = "app",
+    srcs = ["main.lis"],
+    deps = ["//gomix/track"],
+)

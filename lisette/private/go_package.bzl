@@ -19,6 +19,7 @@ def _lis_go_package_impl(ctx):
             transitive_typedefs = depset(entries),
             relaxed_packages = depset(order = "postorder"),
             go_archives = depset(),
+            go_typedefs = depset(),
         ),
         ctx.attr.go[GoInfo],
         ctx.attr.go[GoArchive],

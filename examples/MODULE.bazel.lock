@@ -230,7 +230,7 @@
     },
     "@@rules_lisette+//lisette:extensions.bzl%lisette": {
       "general": {
-        "bzlTransitiveDigest": "Q5Mq7uz9TK1hqE6SdgT7tNg5geBMG2xklDTn437kGMc=",
+        "bzlTransitiveDigest": "W/9SoVoFdWwhLm0UPcUcWJ30WjqmHPLhISfqXE81aV4=",
         "usagesDigest": "0OlWU/Wm+lzYnngTol3CGmsqHy9pcfpW8BXzL99CsZc=",
         "recordedFileInputs": {},
         "recordedDirentsInputs": {},
@@ -239,35 +239,42 @@
           "lis_darwin_arm64": {
             "repoRuleId": "@@rules_lisette+//lisette/private:repositories.bzl%lis_release",
             "attributes": {
-              "version": "0.13.2",
-              "platform": "darwin_arm64"
+              "url": "https://github.com/ivov/lisette/releases/download/lisette-v0.13.2/lisette-aarch64-apple-darwin.tar.xz",
+              "sha256": "e212f41a088716e64458960c82fbf896f9afa3d8afd550ad99ce717fd5863c3f",
+              "strip_prefix": "lisette-aarch64-apple-darwin"
             }
           },
           "lis_darwin_amd64": {
             "repoRuleId": "@@rules_lisette+//lisette/private:repositories.bzl%lis_release",
             "attributes": {
-              "version": "0.13.2",
-              "platform": "darwin_amd64"
+              "url": "https://github.com/ivov/lisette/releases/download/lisette-v0.13.2/lisette-x86_64-apple-darwin.tar.xz",
+              "sha256": "afa7b1f612caa4c70219490795459d71c578d85fb109b3cf23dad9f477fc90ee",
+              "strip_prefix": "lisette-x86_64-apple-darwin"
             }
           },
           "lis_linux_arm64": {
             "repoRuleId": "@@rules_lisette+//lisette/private:repositories.bzl%lis_release",
             "attributes": {
-              "version": "0.13.2",
-              "platform": "linux_arm64"
+              "url": "https://github.com/ivov/lisette/releases/download/lisette-v0.13.2/lisette-aarch64-unknown-linux-musl.tar.xz",
+              "sha256": "33e7c4a1e97f697e0b35ecfae49cce8c3f23ebe51324b438ab97ea3fe773b76e",
+              "strip_prefix": "lisette-aarch64-unknown-linux-musl"
             }
           },
           "lis_linux_amd64": {
             "repoRuleId": "@@rules_lisette+//lisette/private:repositories.bzl%lis_release",
             "attributes": {
-              "version": "0.13.2",
-              "platform": "linux_amd64"
+              "url": "https://github.com/ivov/lisette/releases/download/lisette-v0.13.2/lisette-x86_64-unknown-linux-musl.tar.xz",
+              "sha256": "b0dab56576addde7f0d1839b72155ea3b11a911d6ec6e6c869d20b8e7c843e05",
+              "strip_prefix": "lisette-x86_64-unknown-linux-musl"
             }
           },
           "lis_prelude": {
             "repoRuleId": "@@rules_lisette+//lisette/private:repositories.bzl%lis_prelude",
             "attributes": {
-              "version": "0.13.2"
+              "version": "0.13.2",
+              "zip_sha256": "ce2f39cfeef9b699303d68e20dbcba3b06f071dccc737129f2b597ae9f147336",
+              "mod_sha256": "3e282be41f0bd29e5f94353ef21604695b40b799819bad90a9492d962f78f0a8",
+              "goproxy": "https://proxy.golang.org"
             }
           },
           "lis_typedef_host": {
@@ -282,10 +289,26 @@
               ]
             }
           },
+          "lis_bindgen_host": {
+            "repoRuleId": "@@rules_lisette+//lisette/private:repositories.bzl%lis_bindgen_host",
+            "attributes": {
+              "version": "0.13.2",
+              "zip_sha256": "187ae7b2db1889c8107381ca615b847e801d9bc58969804b4c8b916def2d3c42",
+              "goproxy": "https://proxy.golang.org",
+              "go_sdk": "@@rules_go++go_sdk+rules_lisette__download_0_darwin_arm64//:host_compatible_root_file"
+            }
+          },
           "lis_toolchains": {
             "repoRuleId": "@@rules_lisette+//lisette/private:repositories.bzl%lis_toolchains",
             "attributes": {
-              "version": "0.13.2"
+              "version": "0.13.2",
+              "lis": {
+                "darwin_arm64": "@lis_darwin_arm64//:lis",
+                "darwin_amd64": "@lis_darwin_amd64//:lis",
+                "linux_arm64": "@lis_linux_arm64//:lis",
+                "linux_amd64": "@lis_linux_amd64//:lis"
+              },
+              "lis_bindgen": "@lis_bindgen_host//:lis_bindgen"
             }
           },
           "lis_go_github_com_google_uuid": {

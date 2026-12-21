@@ -1,0 +1,15 @@
+// A Lisette library on a go_library of the repository. Its API names a Go
+// type, so its typedef imports the Go package and its consumers get that
+// package's typedef along with this one.
+import "go:example.com/gomix/geom"
+
+/// The point with these coordinates.
+pub fn at(x: float64, y: float64) -> Result<geom.Point, error> {
+  let p = geom.Parse([x, y])?
+  Ok(p.*)
+}
+
+/// How far the point is from the origin, there and back.
+pub fn round_trip(p: geom.Point) -> float64 {
+  p.Norm().Double() as float64
+}

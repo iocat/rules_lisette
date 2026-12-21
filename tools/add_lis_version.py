@@ -7,8 +7,8 @@
     tools/add_lis_version.py --latest --write   # the newest release on GitHub
 
 The checksum of each compiler archive is the `.sha256` file published beside
-it in the GitHub release; the prelude's .zip and .mod are downloaded from
-proxy.golang.org and hashed here. Nothing is built or run: whether the rules
+it in the GitHub release; the prelude's .zip and .mod and the typedef
+generator's .zip are downloaded from proxy.golang.org and hashed here. Nothing is built or run: whether the rules
 work with the new version is for tests/rules/run.sh to say, with
 `lisette.toolchain(version = ...)` or after moving the default.
 
@@ -26,6 +26,7 @@ import urllib.request
 
 REPO = "ivov/lisette"
 PRELUDE = "github.com/ivov/lisette/prelude"
+BINDGEN = "github.com/ivov/lisette/bindgen"
 GOPROXY = "https://proxy.golang.org"
 # The same platforms and triples as RELEASE_TRIPLES in versions.bzl.
 TRIPLES = {
@@ -70,6 +71,8 @@ def entry_for(version):
     for kind in ("zip", "mod"):
         url = "{}/{}/@v/v{}.{}".format(GOPROXY, PRELUDE, version, kind)
         lines.append('        prelude_{}_sha256 = "{}",'.format(kind, hashlib.sha256(fetch(url)).hexdigest()))
+    url = "{}/{}/@v/v{}.zip".format(GOPROXY, BINDGEN, version)
+    lines.append('        bindgen_zip_sha256 = "{}",'.format(hashlib.sha256(fetch(url)).hexdigest()))
     lines.append("    ),")
     return "\n".join(lines) + "\n"
 

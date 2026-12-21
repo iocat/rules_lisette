@@ -2,7 +2,7 @@
 
 load("@go_host_compatible_sdk_label//:defs.bzl", "HOST_COMPATIBLE_SDK")
 load("//lisette/private:go_module.bzl", "lis_go_module")
-load("//lisette/private:repositories.bzl", "lis_prelude", "lis_release", "lis_toolchains", "lis_typedef_host")
+load("//lisette/private:repositories.bzl", "lis_bindgen_host", "lis_prelude", "lis_release", "lis_toolchains", "lis_typedef_host")
 load("//lisette/private:versions.bzl", "DEFAULT_GOPROXY", "DEFAULT_LIS_VERSION", "DEFAULT_RELEASE_URL", "LIS_VERSIONS", "PLATFORM_CONSTRAINTS", "RELEASE_TRIPLES")
 
 def _pick_release(ctx):
@@ -20,6 +20,7 @@ def _pick_release(ctx):
             goproxy = DEFAULT_GOPROXY,
             prelude_zip_sha256 = pins.prelude_zip_sha256,
             prelude_mod_sha256 = pins.prelude_mod_sha256,
+            bindgen_zip_sha256 = pins.bindgen_zip_sha256,
         )
         for version, pins in LIS_VERSIONS.items()
     }
@@ -53,6 +54,7 @@ def _pick_release(ctx):
                 goproxy = tag.goproxy or DEFAULT_GOPROXY,
                 prelude_zip_sha256 = tag.prelude_zip_sha256,
                 prelude_mod_sha256 = tag.prelude_mod_sha256,
+                bindgen_zip_sha256 = tag.bindgen_zip_sha256,
             )
         for tag in mod.tags.toolchain:
             if picked and picked != tag.version:
@@ -99,7 +101,23 @@ def _lisette_impl(ctx):
             Label("//tools/lis_typedef:src/extract.rs"),
         ],
     )
-    lis_toolchains(name = "lis_toolchains", version = version, lis = lis)
+
+    # The generator of typedefs for Go packages, for go_library dependencies.
+    # A release declared without its checksum has none.
+    if release.bindgen_zip_sha256:
+        lis_bindgen_host(
+            name = "lis_bindgen_host",
+            version = version,
+            zip_sha256 = release.bindgen_zip_sha256,
+            goproxy = release.goproxy,
+            go_sdk = HOST_COMPATIBLE_SDK,
+        )
+    lis_toolchains(
+        name = "lis_toolchains",
+        version = version,
+        lis = lis,
+        lis_bindgen = "@lis_bindgen_host//:lis_bindgen" if release.bindgen_zip_sha256 else "",
+    )
 
     # Third-party Go modules, with typedefs generated at fetch time.
     seen = {}
@@ -156,7 +174,8 @@ _release = tag_class(
         "binaries": attr.label_keyed_string_dict(allow_files = True, doc = "lis binary -> platform, for compilers that are files in the repository or built by it, in place of an archive."),
         "prelude_zip_sha256": attr.string(mandatory = True, doc = "SHA-256 of <goproxy>/github.com/ivov/lisette/prelude/@v/v<version>.zip."),
         "prelude_mod_sha256": attr.string(mandatory = True, doc = "SHA-256 of the .mod beside it."),
-        "goproxy": attr.string(doc = "The Go module proxy the prelude is fetched from. Default: https://proxy.golang.org."),
+        "bindgen_zip_sha256": attr.string(doc = "SHA-256 of <goproxy>/github.com/ivov/lisette/bindgen/@v/v<version>.zip, Lisette's typedef generator for Go packages. Without it no go_library can be a dependency of a Lisette target."),
+        "goproxy": attr.string(doc = "The Go module proxy the prelude and the generator are fetched from. Default: https://proxy.golang.org."),
     },
 )
 

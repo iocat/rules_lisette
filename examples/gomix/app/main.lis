@@ -1,0 +1,9 @@
+import "go:example.com/gomix/track"
+import "go:fmt"
+
+fn main() {
+  match track.At(3.0, 4.0) {
+    Ok(p) => fmt.Println("round trip", track.RoundTrip(p)),
+    Err(e) => fmt.Println("error", e),
+  }
+}

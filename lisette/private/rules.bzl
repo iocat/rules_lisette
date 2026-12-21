@@ -12,10 +12,76 @@ byte-identical re-runs no downstream emit.
 """
 
 load("@rules_go//go:def.bzl", "GoArchive", "go_binary", "go_context", "go_rule", "new_go_info")
-load(":providers.bzl", "LisInfo", "typedef_entry")
+load(":providers.bzl", "LisGoTypedefInfo", "LisInfo", "typedef_entry")
 
 LIS_TOOLCHAIN = Label("//lisette:toolchain_type")
 GO_TOOLCHAIN = Label("@rules_go//go:toolchain")
+
+def _go_typedef_aspect_impl(target, ctx):
+    # A dependency that is Go and not Lisette: a go_library, or what Gazelle
+    # writes for a Go module. Lisette targets carry their own typedefs.
+    if LisInfo in target or GoArchive not in target:
+        return []
+    lis = ctx.toolchains[LIS_TOOLCHAIN].lis
+    if not lis.lis_bindgen:
+        fail("{} is a Go library, and the lis {} toolchain has no typedef generator for Go: its release was declared without bindgen_zip_sha256".format(target.label, lis.version))
+    sdk = ctx.toolchains[GO_TOOLCHAIN].sdk
+    archive = target[GoArchive]
+    importpath = archive.data.importpath
+    if not importpath:
+        fail("{} has no importpath; a Lisette target imports a Go library as `import \"go:<importpath>\"`".format(target.label))
+
+    out = ctx.actions.declare_directory(target.label.name + ".lis_typedefs")
+    args = ctx.actions.args()
+    args.use_param_file("@%s", use_always = True)
+    args.set_param_file_format("multiline")
+    args.add("--bindgen", lis.lis_bindgen)
+    args.add("--go", sdk.go)
+    args.add("--go-version", sdk.version)
+    args.add("--lis-version", lis.version)
+    args.add("--package", importpath)
+    args.add("--out", out.path)
+
+    # The generator type-checks from source: the package's Go and that of
+    # every Go package it reaches.
+    inputs = []
+    seen = {}
+    for data in [archive.data] + archive.transitive.to_list():
+        if not data.importpath or data.importpath in seen:
+            continue
+        seen[data.importpath] = True
+        for src in data.srcs:
+            if src.extension == "go":
+                inputs.append(src)
+                args.add("--src", "{}={}".format(data.importpath, src.path))
+
+    ctx.actions.run(
+        executable = ctx.executable._lis_gotypedef,
+        arguments = [args],
+        inputs = depset(
+            inputs + [lis.lis_bindgen, sdk.go, sdk.root_file],
+            transitive = [sdk.tools, sdk.srcs, sdk.headers],
+        ),
+        outputs = [out],
+        mnemonic = "LisGoTypedef",
+        progress_message = "Writing the Lisette typedefs of %{label}",
+        toolchain = LIS_TOOLCHAIN,
+    )
+    return [LisGoTypedefInfo(importpath = importpath, typedefs = out)]
+
+go_typedef_aspect = aspect(
+    implementation = _go_typedef_aspect_impl,
+    doc = "Gives a go_library among the deps of a Lisette target its typedefs. It does not walk the go_library's own deps: one action describes the package and what its API names.",
+    attr_aspects = [],
+    attrs = {
+        "_lis_gotypedef": attr.label(
+            default = Label("//tools/lis_gotypedef"),
+            executable = True,
+            cfg = "exec",
+        ),
+    },
+    toolchains = [LIS_TOOLCHAIN, GO_TOOLCHAIN],
+)
 
 def _own_sources(ctx):
     """The .lis files that form the target's package, checked for clashes."""
@@ -45,10 +111,17 @@ def _collect_deps(ctx):
     typedefs = []  # depsets of typedef_entry
     relaxed = []  # depsets of struct(package, srcs)
     archives = []  # GoArchive
+    go_dirs = []  # typedef directories of the go_library deps
+    go_typedefs = []  # depsets of those of the Lisette deps
     for dep in ctx.attr.deps:
+        if LisInfo not in dep:
+            go_dirs.append(dep[LisGoTypedefInfo].typedefs)
+            archives.append(dep[GoArchive])
+            continue
         info = dep[LisInfo]
         typedefs.append(info.transitive_typedefs)
         relaxed.append(info.relaxed_packages)
+        go_typedefs.append(info.go_typedefs)
         if info.relaxed:
             archives.extend(info.go_archives.to_list())
         else:
@@ -57,6 +130,7 @@ def _collect_deps(ctx):
         typedefs = depset(transitive = typedefs),
         relaxed = depset(transitive = relaxed, order = "postorder"),
         archives = archives,
+        go_typedefs = depset(go_dirs, transitive = go_typedefs),
     )
 
 def _emit(ctx, module, srcs, deps):
@@ -114,6 +188,13 @@ def _emit(ctx, module, srcs, deps):
         packages_seen[dep.importpath] = dep.typedef
         inputs.append(dep.typedef)
         args.add("--dep", "{}={}={}={}".format(dep.module, dep.version, dep.importpath, dep.typedef.path))
+
+    # The typedefs of the go_library dependencies: directories, whose content
+    # the wrapper reads from their manifest.
+    go_typedefs = deps.go_typedefs.to_list()
+    for directory in go_typedefs:
+        args.add("--go-typedefs", directory.path)
+    inputs.extend(go_typedefs)
 
     ctx.actions.run(
         executable = ctx.executable._lis_emit,
@@ -192,6 +273,7 @@ def _lis_library_impl(ctx):
                 transitive_typedefs = deps.typedefs,
                 relaxed_packages = depset([package], transitive = [deps.relaxed], order = "postorder"),
                 go_archives = depset(deps.archives),
+                go_typedefs = deps.go_typedefs,
             ),
         ]
 
@@ -238,6 +320,9 @@ def _lis_library_impl(ctx):
             ),
             relaxed_packages = depset(order = "postorder"),
             go_archives = depset(),
+            # A typedef may name the types of a Go library, so what stages
+            # the typedef needs theirs too.
+            go_typedefs = deps.go_typedefs,
         ),
         info,
         archive,
@@ -250,8 +335,10 @@ _COMMON_ATTRS = {
         doc = "The .lis files of one package, from anywhere in the repository. They need no src/ folder and no lisette.toml. Files ending in .test.lis are left out.",
     ),
     "deps": attr.label_list(
-        providers = [LisInfo],
-        doc = "The lis_library targets this one imports, and the packages of third-party Go modules (lisette.go_module).",
+        providers = [[LisInfo], [GoArchive]],
+        aspects = [go_typedef_aspect],
+        doc = "What the sources import: lis_library targets, and Go libraries (go_library, the packages of Go modules that " +
+              "Gazelle's go_deps or lisette.go_module declares). A Go library is imported as `import \"go:<its importpath>\"`.",
     ),
     "_lis_emit": attr.label(
         default = "//tools/lis_emit",

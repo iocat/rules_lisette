@@ -1,0 +1,10 @@
+load("@rules_go//go:def.bzl", "go_binary")
+
+# Writes the Lisette typedefs of a go_library, with Lisette's own generator
+# in a scratch Go module.
+go_binary(
+    name = "lis_gotypedef",
+    srcs = ["main.go"],
+    pure = "on",
+    visibility = ["//visibility:public"],
+)

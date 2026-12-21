@@ -62,7 +62,7 @@ func run(args []string) error {
 
 	var (
 		lis, lisVersion, goBin, gofmt, goproxy, module, keep string
-		srcs, pkgSrcs, deps, outs                            multi
+		srcs, pkgSrcs, deps, goTypedefs, outs                multi
 	)
 	fl := flag.NewFlagSet("lis_emit", flag.ContinueOnError)
 	fl.StringVar(&lis, "lis", "", "the lis binary")
@@ -74,6 +74,7 @@ func run(args []string) error {
 	fl.Var(&srcs, "src", "a .lis file of the target's own package (repeatable)")
 	fl.Var(&pkgSrcs, "pkg-src", "<package>=<file>: a .lis file of a relaxed dependency (repeatable)")
 	fl.Var(&deps, "dep", "<module>=<version>=<package>=<typedef file>: a typedef dependency; an empty version means a Lisette library (repeatable)")
+	fl.Var(&goTypedefs, "go-typedefs", "a directory lis_gotypedef wrote: the typedefs of a Go library and of the packages its API names (repeatable)")
 	fl.Var(&outs, "out", "<path under target/>=<file>: an emitted .go file to keep (repeatable)")
 	fl.StringVar(&keep, "keep", os.Getenv("LIS_EMIT_KEEP"), "leave the scratch project in this directory, for debugging")
 	if err := fl.Parse(args); err != nil {
@@ -142,6 +143,33 @@ func run(args []string) error {
 		packages map[string]string // package path -> typedef
 	}
 	modules := map[string]*goModule{}
+
+	// A Go library that Bazel built has no module: each of its packages is
+	// declared as a module of its own, like a Lisette library. A package that
+	// is also given by --dep, as part of a real module, stays with that one.
+	declared := map[string]bool{}
+	for _, entry := range deps {
+		if parts := strings.SplitN(entry, "=", 4); len(parts) == 4 {
+			declared[parts[2]] = true
+		}
+	}
+	for _, dir := range goTypedefs {
+		data, err := os.ReadFile(filepath.Join(dir, "manifest.txt"))
+		if err != nil {
+			return fmt.Errorf("--go-typedefs %s: %v", dir, err)
+		}
+		for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+			pkg, rel, ok := strings.Cut(line, "\t")
+			if !ok {
+				return fmt.Errorf("%s/manifest.txt: %q is not <package>\\t<file>", dir, line)
+			}
+			if declared[pkg] {
+				continue // two libraries name the same package: the typedef is the same
+			}
+			declared[pkg] = true
+			deps = append(deps, pkg+"=="+pkg+"="+filepath.Join(dir, filepath.FromSlash(rel)))
+		}
+	}
 	for _, entry := range deps {
 		parts := strings.SplitN(entry, "=", 4)
 		if len(parts) != 4 {

@@ -122,6 +122,65 @@ lis_typedef_host = repository_rule(
     environ = ["PATH", "CARGO_HOME", "RUSTUP_HOME", "RUSTUP_TOOLCHAIN"],
 )
 
+BINDGEN_MODULE = "github.com/ivov/lisette/bindgen"
+
+def _lis_bindgen_host_impl(ctx):
+    version = ctx.attr.version
+    proxy = ctx.attr.goproxy.rstrip("/")
+    ctx.download_and_extract(
+        url = "{}/{}/@v/v{}.zip".format(proxy, BINDGEN_MODULE, version),
+        sha256 = ctx.attr.zip_sha256,
+        type = "zip",
+        output = "src",
+        strip_prefix = "{}@v{}".format(BINDGEN_MODULE, version),
+    )
+    go_root = ctx.path(ctx.attr.go_sdk).dirname
+    home = str(ctx.path("scratch"))
+    binary = "lis_bindgen.exe" if "windows" in ctx.os.name else "lis_bindgen"
+    ctx.report_progress("go build of Lisette's typedef generator")
+
+    # What the generator imports comes from the Go module proxy, held to the
+    # go.sum that is part of the checked archive.
+    result = ctx.execute(
+        [str(go_root) + "/bin/go", "build", "-trimpath", "-o", str(ctx.path(binary)), "."],
+        working_directory = "src",
+        environment = {
+            "HOME": home,
+            "PATH": str(go_root) + "/bin",
+            "GOROOT": str(go_root),
+            "GOPATH": home + "/gopath",
+            "GOCACHE": home + "/gocache",
+            "GOMODCACHE": home + "/gomodcache",
+            "GOPROXY": proxy,
+            "GOFLAGS": "-mod=readonly",
+            "GOSUMDB": "off",
+            "GOTOOLCHAIN": "local",
+            "GOENV": "off",
+            "GOWORK": "off",
+            "CGO_ENABLED": "0",
+        },
+        timeout = 1800,
+    )
+    if result.return_code != 0:
+        fail("go build of {}@v{} failed:\n{}".format(BINDGEN_MODULE, version, result.stderr))
+
+    # The Go module cache is read-only; make it removable.
+    ctx.execute(["chmod", "-R", "u+w", "scratch"])
+    ctx.delete("scratch")
+    ctx.delete("src")
+    ctx.file("BUILD.bazel", 'exports_files(["{}"])\n'.format(binary))
+
+lis_bindgen_host = repository_rule(
+    implementation = _lis_bindgen_host_impl,
+    doc = "Builds Lisette's typedef generator for Go packages, the bindgen module of one lis version, for the host.",
+    attrs = {
+        "version": attr.string(mandatory = True),
+        "zip_sha256": attr.string(mandatory = True),
+        "goproxy": attr.string(mandatory = True),
+        "go_sdk": attr.label(mandatory = True, doc = "A file at the top of a Go SDK for the host."),
+    },
+)
+
 def _lis_toolchains_impl(ctx):
     version = ctx.attr.version
     build = ['load("@rules_lisette//lisette:toolchain.bzl", "lis_toolchain")\n']
@@ -132,6 +191,7 @@ lis_toolchain(
     version = "{version}",
     lis = "{lis}",
     lis_typedef = "@lis_typedef_host//:lis_typedef",
+    lis_bindgen = {lis_bindgen},
     goproxy = "@lis_prelude//:goproxy",
     goproxy_root = "@lis_prelude//:proxy/ROOT",
     prelude = "@lis_prelude//:prelude",
@@ -143,7 +203,13 @@ toolchain(
     toolchain = ":lis_{platform}",
     toolchain_type = "@rules_lisette//lisette:toolchain_type",
 )
-""".format(platform = platform, version = version, lis = lis, constraints = repr(PLATFORM_CONSTRAINTS[platform])))
+""".format(
+            platform = platform,
+            version = version,
+            lis = lis,
+            lis_bindgen = repr(ctx.attr.lis_bindgen) if ctx.attr.lis_bindgen else "None",
+            constraints = repr(PLATFORM_CONSTRAINTS[platform]),
+        ))
     ctx.file("BUILD.bazel", "".join(build))
 
 lis_toolchains = repository_rule(
@@ -152,5 +218,6 @@ lis_toolchains = repository_rule(
     attrs = {
         "version": attr.string(mandatory = True),
         "lis": attr.string_dict(mandatory = True, doc = "platform -> the label of its lis binary"),
+        "lis_bindgen": attr.string(doc = "The label of the typedef generator for Go packages, if the release has one."),
     },
 )

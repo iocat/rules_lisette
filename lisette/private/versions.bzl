@@ -21,8 +21,9 @@ RELEASE_TRIPLES = {
 DEFAULT_RELEASE_URL = "https://github.com/ivov/lisette/releases/download/lisette-v{version}/lisette-{triple}.tar.xz"
 DEFAULT_GOPROXY = "https://proxy.golang.org"
 
-# archives: platform -> SHA-256 of lisette-<triple>.tar.xz. Written by
-# tools/add_lis_version.py.
+# archives: platform -> SHA-256 of lisette-<triple>.tar.xz. prelude and
+# bindgen: the Go modules github.com/ivov/lisette/{prelude,bindgen} at the
+# same version. Written by tools/add_lis_version.py.
 LIS_VERSIONS = {
     "0.13.0": struct(
         archives = {
@@ -33,6 +34,7 @@ LIS_VERSIONS = {
         },
         prelude_zip_sha256 = "757a56164a56d24ca3063d8726e8d654f7c1a9677373db12b3dd1cb493d1b737",
         prelude_mod_sha256 = "3e282be41f0bd29e5f94353ef21604695b40b799819bad90a9492d962f78f0a8",
+        bindgen_zip_sha256 = "0f3f0669f65e2040d4c4d531aa14b94f1a4a333438581a53f7aa04f922cb1841",
     ),
     "0.13.1": struct(
         archives = {
@@ -43,6 +45,7 @@ LIS_VERSIONS = {
         },
         prelude_zip_sha256 = "d3ed7cd3dabea0f26314a6b59a41fb233f9b15f3b22200e2aa78042473941ae0",
         prelude_mod_sha256 = "3e282be41f0bd29e5f94353ef21604695b40b799819bad90a9492d962f78f0a8",
+        bindgen_zip_sha256 = "acd444dc6e29c709fe76c94bd6ffb4a6cfcd94cdfecefe0daafb8cb336297bc4",
     ),
     "0.13.2": struct(
         archives = {
@@ -53,6 +56,7 @@ LIS_VERSIONS = {
         },
         prelude_zip_sha256 = "ce2f39cfeef9b699303d68e20dbcba3b06f071dccc737129f2b597ae9f147336",
         prelude_mod_sha256 = "3e282be41f0bd29e5f94353ef21604695b40b799819bad90a9492d962f78f0a8",
+        bindgen_zip_sha256 = "187ae7b2db1889c8107381ca615b847e801d9bc58969804b4c8b916def2d3c42",
     ),
 }
 
