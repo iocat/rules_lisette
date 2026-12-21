@@ -9,9 +9,9 @@ Every row marked "run" was taken as far as `lis run`: the library and the
 consumer were emitted, compiled together by Go and executed. `lis check` alone
 proves nothing about names: it never compares a typedef with the Go.
 
-- Exploration: `experiments/m1/` (a library with every case, one consumer per
+- Exploration: `tests/typedef/compat/` (a library with every case, one consumer per
   case in `cases/`, the hand-written typedef `names.hand.d.lis`, and the
-  results in `reference/results.txt`). Rerun with `experiments/m1/cases.sh names.hand.d.lis`.
+  results in `reference/results.txt`). Rerun with `tests/typedef/compat/cases.sh names.hand.d.lis`.
 - Regression test: `tests/typedef/run.sh`, which uses the typedef that
   `lis_typedef` generates.
 
@@ -152,7 +152,7 @@ that reason.
 The stock path is no better here: the bindgen-generated typedef for the same
 library is rejected outright with "uses Lisette's `Option` and `Result` types
 in its Go API, and Lisette cannot use such an API yet"
-(`experiments/m1/reference/names.stock.d.lis`).
+(`tests/typedef/compat/reference/names.stock.d.lis`).
 
 ## Staging a typedef
 

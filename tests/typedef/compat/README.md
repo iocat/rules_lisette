@@ -1,4 +1,4 @@
-# M1 exploration: how a typedef must be spelled
+# How a typedef must be spelled: the cases
 
 The evidence behind [docs/naming.md](../../docs/naming.md). Not a test: the
 regression test is `tests/typedef/run.sh`.
@@ -16,9 +16,9 @@ regression test is `tests/typedef/run.sh`.
 
 ```bash
 export PATH="$HOME/.cargo/bin:$PATH" GOTOOLCHAIN=go1.26.0
-(cd experiments/m1/names && lis emit)
-experiments/m1/cases.sh names.hand.d.lis            # all cases, about three minutes
-experiments/m1/cases.sh names.hand.d.lis option_param
+(cd tests/typedef/compat/names && lis emit)
+tests/typedef/compat/cases.sh names.hand.d.lis            # all cases, about three minutes
+tests/typedef/compat/cases.sh names.hand.d.lis option_param
 ```
 
 Logs of each case land in `out/`, which is not committed.

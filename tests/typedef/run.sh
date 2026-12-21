@@ -69,7 +69,7 @@ differential() {
 }
 
 echo "1. geo: generated typedef in place of the hand-written one"
-differential geo example.com/geo "$root/experiments/m0/app/src/main.lis" "$root/experiments/m0/geo/src/geo.lis"
+differential geo example.com/geo "$root/tests/typedef/geo/app/src/main.lis" "$root/tests/typedef/geo/geo/src/geo.lis"
 [ "$(cat "$work/geo/got.txt")" = "6 3 7" ] || fail "geo: printed \"$(cat "$work/geo/got.txt")\", want \"6 3 7\""
 grep -v 'geo.Shape.Rect(w, h) =>' "$work/geo/app/src/main.lis" >"$work/geo/main.lis"
 cp "$work/geo/main.lis" "$work/geo/app/src/main.lis"
@@ -117,4 +117,4 @@ done
 grep -q 'warning:' "$work/allowed.err" || fail "--allow-incompatible printed no warnings"
 grep -q 'pub fn OptionParameter' "$work/allowed.d.lis" || fail "--allow-incompatible wrote no typedef"
 
-echo "M1 typedef test passed."
+echo "Typedef test passed."

@@ -1,5 +1,5 @@
 bazel-*
 target/
-/experiments/m0/out/
-/experiments/m1/out/
-/experiments/m1/app/src/main.lis
+/tests/typedef/geo/out/
+/tests/typedef/compat/out/
+/tests/typedef/compat/app/src/main.lis

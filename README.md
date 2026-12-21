@@ -23,19 +23,19 @@ The milestones, from the brief:
 Each milestone has an acceptance test in the brief that must pass before the
 next one starts. If M0 does not reproduce, stop and report.
 
-## M0: reproduce the experiment
+## The typedef experiment
 
 Needs `lis` 0.13.2 and Go 1.26 or newer on `PATH`:
 
 ```bash
 cargo install lisette --version 0.13.2 --locked
-experiments/m0/run.sh
+tests/typedef/geo/run.sh
 ```
 
 It emits `geo`, lets the stock generator make a typedef for it, swaps in the
-hand-written `experiments/m0/geo.d.lis`, and expects `lis run` to print
+hand-written `tests/typedef/geo/geo.d.lis`, and expects `lis run` to print
 `6 3 7` and a non-exhaustive match on `geo.Shape` to be rejected. The stock
-typedef and its path are kept in `experiments/m0/out/` for comparison.
+typedef and its path are kept in `tests/typedef/geo/out/` for comparison.
 
 What the run on macOS settled, of the brief's open questions:
 
@@ -44,17 +44,17 @@ What the run on macOS settled, of the brief's open questions:
 2. The stock generator does not bring `Shape` back as an enum. It writes a
    plain struct with a `Tag` field, `ShapeTag` constants and `MakeShape*`
    functions, and Go-cased names (`X`, `Norm1`), so a consumer loses
-   exhaustiveness. See `experiments/m0/reference/geo.stock.d.lis`.
+   exhaustiveness. See `tests/typedef/geo/reference/geo.stock.d.lis`.
 3. The typedef directory's target segment on macOS is `darwin_arm64`.
 
-## M1: the typedef extractor
+## The typedef extractor
 
 `tools/lis_typedef` reads the `.lis` files of one package, given as explicit
 paths, and writes its typedef:
 
 ```bash
 cargo build --release --locked --manifest-path tools/lis_typedef/Cargo.toml
-tools/lis_typedef/target/release/lis_typedef -o geo.d.lis experiments/m0/geo/src/geo.lis
+tools/lis_typedef/target/release/lis_typedef -o geo.d.lis tests/typedef/geo/geo/src/geo.lis
 tests/typedef/run.sh   # needs lis 0.13.2 and Go 1.26+ on PATH
 ```
 
@@ -63,7 +63,7 @@ crates at 0.13.2: the parser finds the declarations, their text is cut out of
 the source by span, and the formatter lays out the result. Comments and doc
 comments are dropped, so editing them does not change the typedef.
 
-The test replaces M0's hand-written typedef for `geo` with the generated one
+The test replaces the hand-written typedef for `geo` with the generated one
 (`6 3 7`, non-exhaustive match still rejected), then does the same for a
 library covering every naming case, whose consumer uses every public item
 through emit, Go compile and run. It also checks that the typedef is the same
@@ -249,11 +249,11 @@ Beyond the brief:
 | Path | What |
 | --- | --- |
 | `docs/brief.md` | The implementation brief |
-| `experiments/m0/` | The two Lisette projects, the hand-written typedef and the script |
 | `docs/naming.md` | How a typedef must be spelled, what links and what does not |
-| `experiments/m1/` | The cases behind `docs/naming.md` |
 | `tools/lis_typedef/` | The extractor (Rust, on `lisette-syntax` and `lisette-format` 0.13.2) |
 | `tests/typedef/` | Its acceptance test: `run.sh`, two libraries, golden files |
+| `tests/typedef/geo/` | The first library and its consumer, a hand-written typedef, and `run.sh`, which compares it with the stock generator's |
+| `tests/typedef/compat/` | 50 one-case consumers behind `docs/naming.md`; `cases.sh` runs them |
 | `lisette/defs.bzl` | `lis_library`, `lis_binary`, `LisInfo` |
 | `lisette/extensions.bzl` | The module extension: the toolchain repositories and `lisette.go_module` |
 | `lisette/toolchain.bzl` | `lis_toolchain` |

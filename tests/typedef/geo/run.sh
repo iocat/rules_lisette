@@ -1,12 +1,12 @@
 #!/bin/bash
-# M0: reproduces the brief's experiment. A hand-written typedef lets app
+# Reproduces the brief's experiment. A hand-written typedef lets app
 # consume geo with no binding generator; the program must print "6 3 7", and
 # a match on geo.Shape that leaves an arm out must be rejected.
 # Needs lis 0.13.2 and Go 1.26 or newer on PATH. Works on a scratch copy.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 
-fail() { echo "M0 FAILED: $*" >&2; exit 1; }
+fail() { echo "FAILED: $*" >&2; exit 1; }
 command -v lis >/dev/null || fail "lis is not on PATH (cargo install lisette --version 0.13.2 --locked)"
 command -v go >/dev/null || fail "go is not on PATH"
 lis version | grep -q '0\.13\.2' || fail "lis is $(lis version), want 0.13.2"
@@ -48,5 +48,5 @@ if (cd "$work/app" && lis check) >"$work/check.log" 2>&1; then
 fi
 grep -qi 'exhaust' "$work/check.log" || fail "lis check failed, but not for exhaustiveness: $(cat "$work/check.log")"
 
-echo "M0 passed: 6 3 7, and the non-exhaustive match is rejected."
-echo "Kept: experiments/m0/out/geo.stock.d.lis and typedef_path.txt"
+echo "Passed: 6 3 7, and the non-exhaustive match is rejected."
+echo "Kept: tests/typedef/geo/out/geo.stock.d.lis and typedef_path.txt"
