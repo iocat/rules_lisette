@@ -21,6 +21,8 @@ RELEASE_TRIPLES = {
 DEFAULT_RELEASE_URL = "https://github.com/ivov/lisette/releases/download/lisette-v{version}/lisette-{triple}.tar.xz"
 DEFAULT_GOPROXY = "https://proxy.golang.org"
 
+# archives: platform -> SHA-256 of lisette-<triple>.tar.xz. Written by
+# tools/add_lis_version.py.
 LIS_VERSIONS = {
     "0.13.0": struct(
         archives = {
@@ -43,7 +45,6 @@ LIS_VERSIONS = {
         prelude_mod_sha256 = "3e282be41f0bd29e5f94353ef21604695b40b799819bad90a9492d962f78f0a8",
     ),
     "0.13.2": struct(
-        # platform -> sha256 of lisette-<triple>.tar.xz
         archives = {
             "darwin_arm64": "e212f41a088716e64458960c82fbf896f9afa3d8afd550ad99ce717fd5863c3f",
             "darwin_amd64": "afa7b1f612caa4c70219490795459d71c578d85fb109b3cf23dad9f477fc90ee",

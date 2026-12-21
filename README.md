@@ -179,6 +179,17 @@ lisette = use_extension("@rules_lisette//lisette:extensions.bzl", "lisette")
 lisette.toolchain(version = "0.13.1")
 ```
 
+A new release is added to that table with a script, which fetches the
+published checksums and hashes the prelude:
+
+```bash
+tools/add_lis_version.py 0.13.3             # print the entry
+tools/add_lis_version.py --latest --write   # put the newest release in the table
+tools/add_lis_version.py 0.13.3 --write --default   # and make it the default
+```
+
+It builds nothing: run `tests/rules/run.sh` before trusting a new default.
+
 A release the rules do not know is declared by the root module, with its own
 checksums, and then picked the same way. This is also how a mirror or a
 compiler of your own is used:
