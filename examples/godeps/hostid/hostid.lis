@@ -1,0 +1,9 @@
+// A library on a Go module that go.mod requires. Gazelle's go_deps fetches
+// the module and writes its go_library; the Lisette rules make its typedef
+// in a build action.
+import "go:github.com/google/uuid"
+
+/// The name-based (version 5) UUID of a DNS name: the same on every run.
+pub fn for_host(host: string) -> string {
+  uuid.NewSHA1(uuid.NameSpaceDNS, host as Slice<byte>).String()
+}

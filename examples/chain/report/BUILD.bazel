@@ -4,7 +4,7 @@ lis_library(
     name = "report",
     srcs = ["report.lis"],
     importpath = "example.com/chain/report",
-    visibility = ["//:__subpackages__"],
+    visibility = ["//visibility:public"],
     deps = [
         "//chain/scene",
         "//chain/shapes",

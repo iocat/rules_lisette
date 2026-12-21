@@ -231,7 +231,79 @@ and 0.13.1 build and run `examples/` on macOS arm64. A release with new syntax
 or a different typedef cache will need changes to those two tools; the emit
 wrapper fails the action when lis does not find the staged typedefs.
 
-### Third-party Go modules
+### Go libraries as dependencies
+
+`deps` take Go libraries beside Lisette ones: a `go_library` of the
+repository, or the package of a Go module that Gazelle's `go_deps` declares
+from `go.mod`.
+
+```starlark
+lis_library(
+    name = "track",
+    srcs = ["track.lis"],
+    importpath = "example.com/gomix/track",
+    deps = [
+        "//gomix/geom",                      # a go_library here
+        "@com_github_google_uuid//:uuid",    # from go.mod, by go_deps
+    ],
+)
+```
+
+The source imports them as `import "go:example.com/gomix/geom"` and uses the
+Go names. The Go standard library needs no dep.
+
+An aspect on `deps` gives each such library one action, `LisGoTypedef`:
+`tools/lis_gotypedef` runs Lisette's own typedef generator (the `bindgen`
+module of the compiler's version, built for the host when the toolchain is
+fetched) over the library's Go and the Go it reaches, with no network. The
+generator wants Go modules and a go_library has none, so every package is
+staged as a module of its own in a GOPROXY directory. The output is a
+directory: the typedef of the package and of each package its API names, so
+only the packages a source imports are listed in `deps`. A Lisette library
+whose typedef names a Go type passes those directories on to its consumers.
+
+A body edit in the Go re-runs the action; with the same typedefs out, no
+Lisette is emitted again. See `examples/gomix` and `examples/godeps`.
+
+### Gazelle
+
+`//gazelle` is a Gazelle language: it writes one `lis_library` or `lis_binary`
+per directory (a `main.lis` makes a binary) and fills `deps` from the imports,
+which it reads with the compiler's parser, `lis_typedef --imports`.
+
+```starlark
+load("@gazelle//:def.bzl", "DEFAULT_LANGUAGES", "gazelle", "gazelle_binary")
+
+# gazelle:prefix example.com
+# gazelle:lis_prefix example.com
+
+gazelle_binary(
+    name = "gazelle_bin",
+    languages = DEFAULT_LANGUAGES + ["@rules_lisette//gazelle"],
+)
+
+gazelle(
+    name = "gazelle",
+    gazelle = ":gazelle_bin",
+)
+```
+
+| Import | Dep |
+| --- | --- |
+| `go:fmt`, the Go standard library | none |
+| `go:<importpath of a lis_library>` | that library |
+| `go:<importpath of a go_library of the repository>` | that library |
+| `go:<a package of a module go.mod requires>` | `@com_github_google_uuid//:uuid`, as go_deps names it |
+| a bare name, `loose` | the relaxed `lis_library` whose importpath ends in it |
+
+`# gazelle:lis_prefix <path>` gives new libraries their importpath;
+`# gazelle:resolve lisette <import as written> <label>` overrides one import.
+A rule that is there keeps its name, importpath, visibility and `relaxed`.
+A directory with a file that does not parse is left alone. A target whose
+srcs sit in another directory is hand-written: mark it `# keep` and exclude
+the directory, as `examples/chain/scene` does.
+
+### Third-party Go modules, without go.mod
 
 ```starlark
 lisette = use_extension("@rules_lisette//lisette:extensions.bzl", "lisette")
@@ -282,7 +354,14 @@ to see which actions ran.
   would remove the SDK, the prelude directory and the stub modules from the
   action.
 - `lisette.go_module` handles modules that import only the standard library,
-  and generates typedefs for the host platform.
+  and generates typedefs for the host platform. `go_deps` targets as deps
+  have neither limit and are the way to prefer.
+- Lisette's typedef generator for Go is built for the host, like
+  `lis_typedef`. Go libraries with cgo or `go:embed` were not tried as deps;
+  only `.go` sources are staged.
+- The Gazelle language reads `go.mod` at the repository root itself and
+  applies Gazelle's naming of module repositories; a `go_deps` override of a
+  repository name needs a `resolve` directive.
 - No `lis_test`; `*.test.lis` files in `srcs` are left out. No
   cross-compilation of the emit (`lis emit --target`).
 - Linux was not run.
@@ -322,6 +401,9 @@ Beyond the brief:
 | `lisette/toolchain.bzl` | `lis_toolchain` |
 | `lisette/private/` | The rule implementations, the repository rules and the pinned checksums |
 | `tools/lis_emit/` | The emit wrapper (Go, standard library only) |
+| `tools/lis_gotypedef/` | Typedefs of a go_library, by Lisette's generator in a scratch module |
+| `tools/add_lis_version.py` | Adds a lis release to the version table |
+| `gazelle/` | The Gazelle language |
 | `docs/staging.md` | How the wrapper stages an emit, and why |
 | `examples/` | A Bazel module that uses the rules: `chain/`, `relaxed/`, `thirdparty/` |
 | `tests/rules/` | The rules' acceptance test: `run.sh`, targets that must fail, the execution-log reader |

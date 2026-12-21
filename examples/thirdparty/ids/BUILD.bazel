@@ -4,6 +4,6 @@ lis_library(
     name = "ids",
     srcs = ["ids.lis"],
     importpath = "example.com/thirdparty/ids",
-    visibility = ["//:__subpackages__"],
+    visibility = ["//visibility:public"],
     deps = ["@lis_go_github_com_google_uuid//:uuid"],
 )

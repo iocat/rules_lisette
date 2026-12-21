@@ -1,0 +1,9 @@
+load("@rules_lisette//lisette:defs.bzl", "lis_library")
+
+lis_library(
+    name = "hostid",
+    srcs = ["hostid.lis"],
+    importpath = "example.com/godeps/hostid",
+    visibility = ["//visibility:public"],
+    deps = ["@com_github_google_uuid//:uuid"],
+)

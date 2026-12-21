@@ -7,5 +7,5 @@ lis_library(
         "shapes.lis",
     ],
     importpath = "example.com/chain/shapes",
-    visibility = ["//:__subpackages__"],
+    visibility = ["//visibility:public"],
 )

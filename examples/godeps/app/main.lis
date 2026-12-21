@@ -1,0 +1,6 @@
+import "go:example.com/godeps/hostid"
+import "go:fmt"
+
+fn main() {
+  fmt.Println(hostid.ForHost("example.com"))
+}

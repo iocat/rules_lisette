@@ -1,0 +1,18 @@
+load("@gazelle//:def.bzl", "DEFAULT_LANGUAGES", "gazelle", "gazelle_binary")
+
+# `bazel run //:gazelle` writes the lis_library, lis_binary and go_library
+# targets of this module and fills their deps from the imports.
+#
+# gazelle:prefix example.com
+# gazelle:lis_prefix example.com
+# gazelle:exclude bad
+
+gazelle_binary(
+    name = "gazelle_bin",
+    languages = DEFAULT_LANGUAGES + ["@rules_lisette//gazelle"],
+)
+
+gazelle(
+    name = "gazelle",
+    gazelle = ":gazelle_bin",
+)

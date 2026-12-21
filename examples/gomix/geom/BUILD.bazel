@@ -4,6 +4,6 @@ go_library(
     name = "geom",
     srcs = ["geom.go"],
     importpath = "example.com/gomix/geom",
-    visibility = ["//:__subpackages__"],
+    visibility = ["//visibility:public"],
     deps = ["//gomix/units"],
 )

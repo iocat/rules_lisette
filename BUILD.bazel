@@ -1,1 +1,2 @@
-# The rules arrive with M2; see docs/brief.md.
+# The rules are in //lisette, their tools in //tools, the Gazelle language in
+# //gazelle. examples/ is a Bazel module of its own.

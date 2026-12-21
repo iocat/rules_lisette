@@ -1,6 +1,12 @@
 load("@rules_lisette//lisette:defs.bzl", "lis_library")
 
-# srcs may come from any folder.
+# srcs may come from any folder. Gazelle writes one target per directory from
+# the files in it, so this one is written by hand: `# keep` and the exclusion
+# of the folder tell Gazelle to leave both alone.
+#
+# gazelle:exclude model
+
+# keep
 lis_library(
     name = "scene",
     srcs = ["model/scene.lis"],

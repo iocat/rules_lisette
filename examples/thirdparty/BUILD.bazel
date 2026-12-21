@@ -1,0 +1,2 @@
+# This example takes the Go module from lisette.go_module, not from go.mod.
+# gazelle:resolve lisette go:github.com/google/uuid @lis_go_github_com_google_uuid//:uuid

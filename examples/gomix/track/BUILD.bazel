@@ -4,6 +4,6 @@ lis_library(
     name = "track",
     srcs = ["track.lis"],
     importpath = "example.com/gomix/track",
-    visibility = ["//:__subpackages__"],
+    visibility = ["//visibility:public"],
     deps = ["//gomix/geom"],
 )

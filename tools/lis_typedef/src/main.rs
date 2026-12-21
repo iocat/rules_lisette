@@ -23,12 +23,18 @@ options:
                           report declarations a consumer cannot link against
                           as warnings, and write the typedef anyway
       --check             do everything but write the typedef
+      --imports           write no typedef: print the imports of each file,
+                          one `<file>\t<import>` line each, as the compiler's
+                          parser reads them. Exit status 3 if a file has a
+                          syntax error. For tools that work out
+                          dependencies, such as the Gazelle extension.
   -h, --help              show this text";
 
 struct Options {
     output: Option<PathBuf>,
     allow_incompatible: bool,
     check_only: bool,
+    imports: bool,
     files: Vec<PathBuf>,
 }
 
@@ -37,6 +43,7 @@ fn parse_arguments() -> Result<Options, String> {
         output: None,
         allow_incompatible: false,
         check_only: false,
+        imports: false,
         files: Vec::new(),
     };
     let mut arguments = std::env::args_os().skip(1);
@@ -57,6 +64,7 @@ fn parse_arguments() -> Result<Options, String> {
             }
             "--allow-incompatible" => options.allow_incompatible = true,
             "--check" => options.check_only = true,
+            "--imports" => options.imports = true,
             "-h" | "--help" => {
                 println!("{USAGE}");
                 std::process::exit(0);
@@ -70,6 +78,39 @@ fn parse_arguments() -> Result<Options, String> {
     Ok(options)
 }
 
+/// `--imports`: every file named is read, test files too; what to do with a
+/// file is the caller's business. The parser gives nothing for a file with a
+/// syntax error, so such a file is named on standard error and the exit
+/// status is 3: the imports printed are then not the whole truth, and a
+/// caller should leave what it knew about the package alone.
+fn print_imports(files: &[PathBuf]) -> ExitCode {
+    let mut out = String::new();
+    let mut failed = false;
+    for path in files {
+        let text = match std::fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(error) => {
+                eprintln!("lis_typedef: {}: {error}", path.display());
+                return ExitCode::from(2);
+            }
+        };
+        let (imports, errors) = extract::imports(&text);
+        if let Some(error) = errors.first() {
+            eprintln!("lis_typedef: {}: {error}", path.display());
+            failed = true;
+        }
+        for import in imports {
+            out.push_str(&format!("{}\t{import}\n", path.display()));
+        }
+    }
+    print!("{out}");
+    if failed {
+        ExitCode::from(3)
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
 fn main() -> ExitCode {
     let options = match parse_arguments() {
         Ok(options) => options,
@@ -78,6 +119,10 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+
+    if options.imports {
+        return print_imports(&options.files);
+    }
 
     let mut sources = Vec::new();
     for path in &options.files {

@@ -4,5 +4,5 @@ go_library(
     name = "units",
     srcs = ["units.go"],
     importpath = "example.com/gomix/units",
-    visibility = ["//:__subpackages__"],
+    visibility = ["//visibility:public"],
 )

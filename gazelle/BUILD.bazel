@@ -1,0 +1,27 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+# The Gazelle language for Lisette. Name it among the languages of a
+# gazelle_binary:
+#
+#   gazelle_binary(
+#       name = "gazelle_bin",
+#       languages = DEFAULT_LANGUAGES + ["@rules_lisette//gazelle"],
+#   )
+go_library(
+    name = "gazelle",
+    srcs = ["lisette.go"],
+    # The imports are read by lis_typedef, the compiler's parser.
+    data = ["@lis_typedef_host//:lis_typedef"],
+    importpath = "rules_lisette/gazelle",
+    visibility = ["//visibility:public"],
+    x_defs = {"lisTypedefRlocation": "$(rlocationpath @lis_typedef_host//:lis_typedef)"},
+    deps = [
+        "@gazelle//config",
+        "@gazelle//label",
+        "@gazelle//language",
+        "@gazelle//repo",
+        "@gazelle//resolve",
+        "@gazelle//rule",
+        "@rules_go//go/runfiles",
+    ],
+)

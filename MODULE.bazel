@@ -8,6 +8,10 @@ module(
 bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "rules_go", version = "0.66.0")
 
+# For //gazelle, the Gazelle language that writes lis_library and lis_binary
+# targets. Nothing else in the rules needs Gazelle.
+bazel_dep(name = "gazelle", version = "0.51.3")
+
 # lis needs Go 1.26 or newer for gofmt and `go mod tidy`; the same SDK compiles
 # the emitted Go.
 go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")
@@ -17,6 +21,6 @@ go_sdk.download(version = "1.26.4")
 use_repo(go_sdk, "go_host_compatible_sdk_label")
 
 lisette = use_extension("//lisette:extensions.bzl", "lisette")
-use_repo(lisette, "lis_toolchains")
+use_repo(lisette, "lis_toolchains", "lis_typedef_host")
 
 register_toolchains("@lis_toolchains//:all")

@@ -45,6 +45,27 @@ pub struct Outcome {
     pub warnings: Vec<String>,
 }
 
+/// The imports of one source file, in source order, as the compiler's parser
+/// reads them: `go:fmt`, `go:example.com/geo`, or the bare name of a package
+/// of the same project. Blank imports are included: they are dependencies
+/// too. The second value is the parse errors; with any, the parser gives no
+/// declarations and the first value is empty.
+pub fn imports(text: &str) -> (Vec<String>, Vec<String>) {
+    let parsed = build_ast(text, 0);
+    let mut paths = Vec::new();
+    for item in &parsed.ast {
+        if let Expression::PackageImport { name, .. } = item {
+            paths.push(name.to_string());
+        }
+    }
+    let errors = parsed
+        .errors
+        .iter()
+        .map(|error| error.message.clone())
+        .collect();
+    (paths, errors)
+}
+
 struct Import {
     path: String,
     alias: Option<String>,
