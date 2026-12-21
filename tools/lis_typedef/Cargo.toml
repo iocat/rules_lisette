@@ -1,0 +1,14 @@
+[package]
+name = "lis_typedef"
+version = "0.1.0"
+edition = "2024"
+description = "Writes the .d.lis typedef of one Lisette package from its sources"
+publish = false
+
+# Both crates are the compiler's own, pinned to the lis version the build uses.
+[dependencies]
+lisette-syntax = "=0.13.2"
+lisette-format = "=0.13.2"
+
+[profile.release]
+strip = true
