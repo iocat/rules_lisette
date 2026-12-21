@@ -189,6 +189,7 @@ def _lis_toolchains_impl(ctx):
 lis_toolchain(
     name = "lis_{platform}",
     version = "{version}",
+    note = {note},
     lis = "{lis}",
     lis_typedef = "@lis_typedef_host//:lis_typedef",
     lis_bindgen = {lis_bindgen},
@@ -207,6 +208,7 @@ toolchain(
             platform = platform,
             version = version,
             lis = lis,
+            note = repr(ctx.attr.note),
             lis_bindgen = repr(ctx.attr.lis_bindgen) if ctx.attr.lis_bindgen else "None",
             constraints = repr(PLATFORM_CONSTRAINTS[platform]),
         ))
@@ -218,6 +220,7 @@ lis_toolchains = repository_rule(
     attrs = {
         "version": attr.string(mandatory = True),
         "lis": attr.string_dict(mandatory = True, doc = "platform -> the label of its lis binary"),
+        "note": attr.string(doc = "What to tell a build that uses the toolchain: its compiler and lis_typedef's parser differ."),
         "lis_bindgen": attr.string(doc = "The label of the typedef generator for Go packages, if the release has one."),
     },
 )

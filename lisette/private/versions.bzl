@@ -60,10 +60,19 @@ LIS_VERSIONS = {
     ),
 }
 
-# The version a build gets when its root module does not pick one. The
-# lis_typedef in //tools/lis_typedef is built on the parser crates of this
-# version (see its Cargo.toml), whichever compiler is picked.
+# The version a build gets when its root module does not pick one.
 DEFAULT_LIS_VERSION = "0.13.2"
+
+# The version of the compiler's parser crates that //tools/lis_typedef is
+# built on (its Cargo.toml), whichever compiler a build picks. The two move
+# together: tools/add_lis_version.py --default changes this, the Cargo files
+# and DEFAULT_LIS_VERSION in one step, and --check says if they differ.
+LIS_TYPEDEF_PARSER_VERSION = "0.13.2"
+
+# The compiler versions that passed tests/rules/run.sh with that parser. A
+# build with another compiler is told so: syntax its compiler takes may be
+# refused by lis_typedef. Written by tools/add_lis_version.py --tested.
+TESTED_WITH_PARSER = ["0.13.0", "0.13.1", "0.13.2"]
 
 PLATFORM_CONSTRAINTS = {
     "darwin_arm64": ["@platforms//os:macos", "@platforms//cpu:arm64"],

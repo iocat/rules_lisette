@@ -225,11 +225,32 @@ lisette.toolchain(version = "0.14.0")
   the list of known ones.
 - Toolchains exist only for the platforms the release names.
 
-What a pick does not change: `lis_typedef` is built on the parser crates of
-0.13.2, and the staging in `tools/lis_emit` follows 0.13.2's layout. 0.13.0
-and 0.13.1 build and run `examples/` on macOS arm64. A release with new syntax
-or a different typedef cache will need changes to those two tools; the emit
-wrapper fails the action when lis does not find the staged typedefs.
+### The compiler and the typedef tool move together
+
+`lis_typedef` is built on the compiler's own parser crates, at one version:
+`LIS_TYPEDEF_PARSER_VERSION` in `versions.bzl`, the pins in
+`tools/lis_typedef/Cargo.toml`. That version and the default compiler are kept
+equal, and are moved in one step:
+
+```bash
+tools/add_lis_version.py 0.13.3 --write --default   # table, default, parser pin, Cargo.lock
+tests/typedef/run.sh && tests/rules/run.sh
+tools/add_lis_version.py 0.13.3 --tested            # record that the pair passed
+tools/add_lis_version.py --check                    # do they agree? (run.sh starts with this)
+```
+
+A build that picks another compiler still works as far as that compiler
+agrees with the parser, and is warned at analysis:
+
+- a version in `TESTED_WITH_PARSER` (0.13.0 and 0.13.1 today): the pair passed
+  the rules' test, and syntax the parser does not have is refused;
+- any other version, and every release a repository declares: the pair is
+  untested.
+
+0.12.5, declared as a release, also builds and runs `examples/` on macOS
+arm64. A release with new syntax or a different typedef cache will need
+changes to `lis_typedef` and `tools/lis_emit`; both fail the action, they do
+not write something wrong.
 
 ### Go libraries as dependencies
 

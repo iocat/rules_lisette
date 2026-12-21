@@ -47,6 +47,9 @@ for tool in bazel cargo python3; do
   command -v "$tool" >/dev/null || fail "$tool is not on PATH"
 done
 
+# The default compiler and the parser lis_typedef is built on are one version.
+python3 "$root/tools/add_lis_version.py" --check || fail "the versions are out of step"
+
 if [ -n "${LIS_RULES_WORK:-}" ]; then
   work="$LIS_RULES_WORK"; mkdir -p "$work"
   echo "work: $work (kept)"

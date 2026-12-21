@@ -3,7 +3,7 @@
 load("@go_host_compatible_sdk_label//:defs.bzl", "HOST_COMPATIBLE_SDK")
 load("//lisette/private:go_module.bzl", "lis_go_module")
 load("//lisette/private:repositories.bzl", "lis_bindgen_host", "lis_prelude", "lis_release", "lis_toolchains", "lis_typedef_host")
-load("//lisette/private:versions.bzl", "DEFAULT_GOPROXY", "DEFAULT_LIS_VERSION", "DEFAULT_RELEASE_URL", "LIS_VERSIONS", "PLATFORM_CONSTRAINTS", "RELEASE_TRIPLES")
+load("//lisette/private:versions.bzl", "DEFAULT_GOPROXY", "DEFAULT_LIS_VERSION", "DEFAULT_RELEASE_URL", "LIS_TYPEDEF_PARSER_VERSION", "LIS_VERSIONS", "PLATFORM_CONSTRAINTS", "RELEASE_TRIPLES", "TESTED_WITH_PARSER")
 
 def _pick_release(ctx):
     """The one release this build uses: what the root module picked, or the default.
@@ -69,6 +69,24 @@ def _pick_release(ctx):
         ))
     return releases[version]
 
+def _parser_note(release):
+    """What a build is told when its compiler and lis_typedef's parser differ."""
+    version = release.version
+    parser = LIS_TYPEDEF_PARSER_VERSION
+    if version == parser:
+        return ""
+    declared = version not in LIS_VERSIONS or release.binaries or LIS_VERSIONS[version].archives != release.archives
+    if version in TESTED_WITH_PARSER and not declared:
+        return ("lis {v} is the compiler, and lis_typedef reads sources with the {p} parser. The two passed the rules' " +
+                "test together; a file with syntax that {p} does not have is refused by lis_typedef.").format(v = version, p = parser)
+    return ("lis {v} is the compiler, and lis_typedef reads sources with the {p} parser. This pair is untested{why}: " +
+            "lis_typedef may refuse syntax the compiler takes, and the staging in lis_emit follows {p}. " +
+            "tests/rules/run.sh says whether they work together.").format(
+        v = version,
+        p = parser,
+        why = " (the release is declared by this repository)" if declared else "",
+    )
+
 def _lisette_impl(ctx):
     release = _pick_release(ctx)
     version = release.version
@@ -115,6 +133,7 @@ def _lisette_impl(ctx):
     lis_toolchains(
         name = "lis_toolchains",
         version = version,
+        note = _parser_note(release),
         lis = lis,
         lis_bindgen = "@lis_bindgen_host//:lis_bindgen" if release.bindgen_zip_sha256 else "",
     )
