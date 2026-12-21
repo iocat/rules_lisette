@@ -47,6 +47,19 @@ What the run on macOS settled, of the brief's open questions:
    exhaustiveness. See `experiments/m0/reference/geo.stock.d.lis`.
 3. The typedef directory's target segment on macOS is `darwin_arm64`.
 
+## Constraints on the rules
+
+Beyond the brief:
+
+- **Sources need not sit under `src/`.** A `lis_library`'s `srcs` may be any
+  `.lis` files anywhere in the repository, with no `src/` folder and no
+  `lisette.toml` beside them. The emit wrapper stages them into a scratch
+  project's `src/` itself.
+- So **one target is one Go package**: `srcs` are staged flat. A library with
+  several packages is several targets.
+- Two `srcs` with the same file name are an analysis-time error.
+- A `lis_binary` has exactly one `main.lis` among its `srcs`.
+
 ## Layout
 
 | Path | What |
